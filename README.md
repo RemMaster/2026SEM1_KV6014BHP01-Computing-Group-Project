@@ -14,8 +14,12 @@
 
 隨機密碼保存在 instance/DEMO-ACCOUNTS.txt，網站不提供下載該檔。
 這是本機明文示範憑證，只使用虛構資料。
-不要使用 tests.py 內的測試密碼登入日常示範資料庫。
+不要使用測試程式內的測試密碼(`tests/support/client.py`)登入日常示範資料庫。
 重新啟動不會重設既有帳戶；遺失憑證時不要直接刪除資料庫。
+
+首次建立資料庫時會加入 13 場以 Bristol 為背景的虛構活動。每場都有活動簡介、安全資訊、義工班次與本機照片，照片用於示意現場情境。作者與授權見 [示範活動照片來源](static/demo-events/PHOTO-CREDITS.md)。
+
+已有示範資料庫時，可使用 `uv run tools/attach_demo_posters.py --db instance/eventcrew.sqlite3` 預覽可補圖的舊示範活動，加上 `--apply` 後更新圖片。
 
 ## 2. 已實作功能
 
@@ -55,7 +59,7 @@ HTTP 下載使用附件模式，不把上傳文件當 HTML 直接顯示。
 
 1. Tim 申請一個未來活動班次。
 2. Jerry 在 Applicants & attendance 接納申請。
-3. Jerry 確認已結束的 Festival Crew Completion 出席。
+3. Jerry 確認已結束的 Harbourside Street Arts Festival 出席。
 4. Tim 的 Festivals & Cultural Events 從 9 / 10 變為 10 / 10、顯示 Senior。
 5. Jerry 撤銷同一出席並填原因，Tim 回到 9 / 10。
 6. 最後才演示 Alex 封禁 Sam；封禁會影響後續登入，請勿先封禁演示所需帳戶。
@@ -74,6 +78,7 @@ Senior 按同類別不同活動去重，以班次結束時間判斷滾動十二�
 | start_demo.py | 本機啟動入口 |
 | server.py | HTTP、Session、角色、活動、申請與出席路由 |
 | database.py | SQLite 連線、初始化、示範資料與紀錄 |
+| demo_events.py | 13 場預設活動的文案、照片與班次 |
 | security.py | 密碼規則、Argon2id、Token 摘要 |
 | uploads.py | 表單讀取、檔案檢查與私人儲存 |
 | evidence_routes.py | 證據提交、授權下載及職員審批 |
@@ -92,7 +97,9 @@ Senior 按同類別不同活動去重，以班次結束時間判斷滾動十二�
 | templates/error.html | 錯誤頁面 |
 | templates/guide.html | 英文操作說明 |
 | static/styles.css | 灰白版面、側欄與表格樣式 |
-| tests.py、tests_evidence.py | 自動測試 |
+| tests/ | 四層自動測試套件(unit / integration / system / acceptance)|
+| TEST-PLAN-zh.md | 測試計畫與測試說明 |
+| TEST-CASES-zh.md | 逐案測試說明(208 方法)|
 | requirements.txt | 第三方依賴 |
 | examples/organisation.png | 虛構上傳樣本 |
 | TEST-RESULTS.json | 交付測試結果 |
