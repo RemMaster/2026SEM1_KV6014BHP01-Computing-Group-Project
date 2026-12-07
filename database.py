@@ -53,6 +53,15 @@ def initialise(path, seed=False, test_password=None):
     ]:
         if name not in evidence_columns:
             db.execute(f"ALTER TABLE contractor_evidence ADD COLUMN {name} {declaration}")
+    user_columns = {row['name'] for row in db.execute('PRAGMA table_info(users)')}
+    for name in ['organisation_name', 'company_address', 'contact_phone', 'cv', 'skills', 'experience']:
+        if name not in user_columns:
+            db.execute(f"ALTER TABLE users ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
+    db.execute("""CREATE TABLE IF NOT EXISTS event_media(
+        id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+        slot TEXT NOT NULL, name TEXT NOT NULL, storage_key TEXT UNIQUE NOT NULL,
+        sha256 TEXT NOT NULL, mime TEXT NOT NULL)""")
+    db.execute('CREATE INDEX IF NOT EXISTS event_media_event ON event_media(event_id)')
     if not seed or db.execute('SELECT count(*) FROM users').fetchone()[0]:
         db.close()
         return []
@@ -73,6 +82,7 @@ def initialise(path, seed=False, test_password=None):
             ('Festival Crew Completion',CATEGORIES[2],'Festival','Riverside Park, Bristol',-1)]:
             e = db.execute("INSERT INTO events(owner_id,title,category,format,location,safety,status,created_at,publish_at,details_at) VALUES(2,?,?,?,?,?,'published',?,?,?)",
                            (title,category,fmt,place,'Follow site instructions. Safeguarding and incident contacts must be checked.',now,now,now)).lastrowid
+            db.execute("UPDATE events SET poster_url='/static/contractor-events.webp' WHERE id=?",(e,))
             for j, role in enumerate(['Welcome crew','Setup crew']):
                 start = now + days*86400 + j*14400
                 sh = db.execute('INSERT INTO shifts(event_id,role,starts,ends,capacity) VALUES(?,?,?,?,?)',

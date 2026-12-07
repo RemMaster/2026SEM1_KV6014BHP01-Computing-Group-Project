@@ -1,3 +1,4 @@
+import logging
 import calendar
 import datetime as dt
 import re
@@ -12,6 +13,8 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from database import BASE, CATEGORIES, connect, log
 from security import HASHER, DUMMY, digest, valid_email, valid_password, verify
 from uploads import UploadProblem, read_form
+from event_rules import release_at, is_public
+from event_media import save_images, serve_image
 from evidence_routes import evidence_page, evidence_post, evidence_download
 
 ENV=Environment(loader=FileSystemLoader(BASE/'templates'),autoescape=select_autoescape(['html']))
@@ -30,6 +33,7 @@ class CoreHandler(BaseHTTPRequestHandler):
     def run_request(self,write):
         self.new_cookie=None;self.me=None;self.db=connect(self.server.db_path)
         self.pending_uploads = []
+        self.committed_deletions = []
         self.files = {}
         try:
             if self.headers.get('Host','') not in {'127.0.0.1:'+str(self.server.server_port),'localhost:'+str(self.server.server_port)}:
@@ -44,7 +48,7 @@ class CoreHandler(BaseHTTPRequestHandler):
                 return self.respond(200,(BASE/'static'/item[0]).read_bytes(),item[1])
             self.load_session();self.form={}
             if write:
-                self.form, self.files = read_form(self.headers, self.rfile)
+                self.form, self.files = read_form(self.headers, self.rfile, max_files=4 if self.path_only == '/events' or re.fullmatch(r'/events/\d+/(edit|media)', self.path_only) else 1)
                 if not secrets.compare_digest(self.form.get('csrf','').encode('utf8'),self.session['csrf'].encode('utf8')):
                     log(self.db,self.me['id'] if self.me else None,'csrf_rejected',self.path_only)
                     raise Problem(403,'Invalid or missing CSRF token. Reload the form.')
@@ -56,23 +60,37 @@ class CoreHandler(BaseHTTPRequestHandler):
                 else: self.rate('write:'+str(self.me['id'] if self.me else self.client_address[0]),40,60)
                 self.db.execute('BEGIN IMMEDIATE');location=self.post();self.db.commit()
                 self.pending_uploads.clear()
+                for path in self.committed_deletions:
+                    try: path.unlink(missing_ok=True)
+                    except OSError: logging.exception('Committed image cleanup failed')
                 self.respond(303,b'',location=location)
             else:
-                if not evidence_download(self):
+                if not evidence_download(self) and not serve_image(self):
                     template,context=self.get();self.render(template,**context)
+        except (BrokenPipeError, ConnectionResetError):
+            if self.db.in_transaction: self.db.rollback()
+            self.cleanup_uploads()
         except (Problem, UploadProblem) as e:
             if self.db.in_transaction: self.db.rollback()
+            self.cleanup_uploads()
             self.render('error.html',code=e.code,message=e.message,status=e.code)
         except (ValueError,UnicodeError):
             if self.db.in_transaction: self.db.rollback()
+            self.cleanup_uploads()
             self.render('error.html',code=400,message='Invalid form data.',status=400)
         except Exception:
+            logging.exception('Request failed: %s',getattr(self,'path_only','unknown'))
             if self.db.in_transaction: self.db.rollback()
+            self.cleanup_uploads()
             self.render('error.html',code=500,message='The operation could not be completed. No partial changes were saved.',status=500)
         finally:
             self.db.close()
-            for path in self.pending_uploads:
-                path.unlink(missing_ok=True)
+            self.cleanup_uploads()
+    def cleanup_uploads(self):
+        for path in self.pending_uploads:
+            try: path.unlink(missing_ok=True)
+            except OSError: logging.exception('Rolled-back upload cleanup failed')
+        self.pending_uploads.clear()
     def respond(self,status,body,content_type='text/html; charset=utf-8',location=None,extra_headers=None):
         self.send_response(status)
         for k,v in {'Content-Type':content_type,'Content-Length':str(len(body)),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}.items(): self.send_header(k,v)
@@ -83,7 +101,7 @@ class CoreHandler(BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.end_headers();self.wfile.write(body)
     def render(self,template,status=200,**context):
-        text=ENV.get_template(template).render(me=self.me,csrf=getattr(self,'session',{}).get('csrf',''),categories=CATEGORIES,**context)
+        text=ENV.get_template(template).render(me=self.me,csrf=getattr(self,'session',{}).get('csrf',''),categories=CATEGORIES,active_path=getattr(self,'path_only',''),full_screen_error=template=='error.html' and not self.me,**context)
         self.respond(status,text.encode('utf8'))
     def load_session(self):
         now=time.time();jar=SimpleCookie()
@@ -96,7 +114,7 @@ class CoreHandler(BaseHTTPRequestHandler):
         if row:
             self.session=dict(row)
             if row['user_id']:
-                self.me=self.db.execute('SELECT id,name,email,role,status,review,major FROM users WHERE id=?',(row['user_id'],)).fetchone()
+                self.me=self.db.execute('SELECT id,name,email,role,status,review,major,cv,skills,experience FROM users WHERE id=?',(row['user_id'],)).fetchone()
                 if not self.me or self.me['status']!='active':
                     self.db.execute('DELETE FROM sessions WHERE token_hash=?',(row['token_hash'],));self.me=None;row=None
             if row: self.db.execute('UPDATE sessions SET touched=? WHERE token_hash=?',(now,row['token_hash']))
@@ -127,23 +145,23 @@ class CoreHandler(BaseHTTPRequestHandler):
         return self.db.execute("SELECT s.*,(SELECT count(*) FROM applications a WHERE a.shift_id=s.id AND a.status='accepted') filled FROM shifts s WHERE event_id=? ORDER BY starts",(eid,)).fetchall()
     def upcoming(self):
         now = time.time()
-        sql="SELECT e.* FROM events e JOIN users u ON u.id=e.owner_id WHERE e.status='published' AND e.publish_at<=? AND u.status='active' AND u.review='approved' AND EXISTS(SELECT 1 FROM shifts s WHERE s.event_id=e.id AND s.starts>?)";args=[now,now]
+        sql="SELECT e.* FROM events e JOIN users u ON u.id=e.owner_id WHERE e.status='published' AND max(e.publish_at,e.details_at)<=? AND u.status='active' AND u.review='approved' AND EXISTS(SELECT 1 FROM shifts s WHERE s.event_id=e.id AND s.starts>?)";args=[now,now]
         for field,key in [('e.category','category'),('e.format','format')]:
             value=self.query.get(key,[''])[0]
             if value: sql+=' AND '+field+'=?';args.append(value)
         for key in ['q','location']:
             value=self.query.get(key,[''])[0].strip()
             if value: sql+=' AND '+('e.title' if key=='q' else 'e.location')+' LIKE ?';args.append('%'+value+'%')
-        sql+=" ORDER BY CASE WHEN EXISTS(SELECT 1 FROM shifts s WHERE s.event_id=e.id AND s.starts>? AND (SELECT count(*) FROM applications a WHERE a.shift_id=s.id AND a.status='accepted') < s.capacity) THEN 0 ELSE 1 END, (SELECT min(starts) FROM shifts s WHERE s.event_id=e.id)";args.append(now);result=[]
+        sql+=" ORDER BY CASE WHEN EXISTS(SELECT 1 FROM shifts s WHERE s.event_id=e.id AND s.starts>? AND (SELECT count(*) FROM applications a WHERE a.shift_id=s.id AND a.status='accepted') < s.capacity) THEN 0 ELSE 1 END, (SELECT min(starts) FROM shifts s WHERE s.event_id=e.id AND s.starts>?)";args.extend([now,now]);result=[]
         for e in self.db.execute(sql,args):
-            record=dict(e);record['shifts']=self.shift_rows(e['id']);record['needs_people']=any(row['starts']>now and row['filled']<row['capacity'] for row in record['shifts']);result.append(record)
+            record=dict(e);record['cover']=self.db.execute("SELECT id FROM event_media WHERE event_id=? ORDER BY CASE slot WHEN 'poster' THEN 0 ELSE 1 END,id LIMIT 1",(e['id'],)).fetchone();record['shifts']=self.shift_rows(e['id']);record['needs_people']=any(row['starts']>now and row['filled']<row['capacity'] for row in record['shifts']);result.append(record)
         return result
     def get(self):
         p=self.path_only
         page = evidence_page(self)
         if page is not None:
             return page
-        if p=='/': return 'home.html',{'events':self.upcoming(),'query':self.query}
+        if p=='/': return 'home.html',{'events':self.upcoming(),'query':self.query,'now':time.time()}
         if p in {'/login','/register'}: return 'auth.html',{'register':p=='/register'}
         if p=='/guide': return 'guide.html',{}
         if p=='/dashboard':
@@ -160,8 +178,9 @@ class CoreHandler(BaseHTTPRequestHandler):
             return 'staff.html',{'users':self.db.execute('SELECT id,name,role,status,review FROM users').fetchall(),'audit':self.db.execute('SELECT a.*,u.name FROM audit a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 100').fetchall(),'pending':self.db.execute("SELECT count(*) FROM users WHERE role='contractor' AND review='pending'").fetchone()[0]}
         match=re.fullmatch(r'/events/(\d+)',p)
         if match:
-            e=self.db.execute("SELECT e.* FROM events e JOIN users u ON u.id=e.owner_id WHERE e.id=? AND e.status='published' AND e.publish_at<=? AND e.details_at<=? AND u.status='active' AND u.review='approved'",(int(match[1]),time.time(),time.time())).fetchone()
-            if not e: raise Problem(404,'This event is not publicly available.')
+            e=self.db.execute('SELECT * FROM events WHERE id=?',(int(match[1]),)).fetchone()
+            owner=self.db.execute('SELECT status,review FROM users WHERE id=?',(e['owner_id'],)).fetchone() if e else None
+            if not is_public(e,owner): raise Problem(404,'This event is not publicly available.')
             return 'event.html',{'event':e,'shifts':self.shift_rows(e['id']),'now':time.time()}
         if p=='/events/new': self.need('contractor');return 'editor.html',{}
         raise Problem(404,'Page not found.')
@@ -193,7 +212,7 @@ class CoreHandler(BaseHTTPRequestHandler):
             now=time.time(); publish_at=self.optional_time(f.get('publish_at',''),now); details_at=self.optional_time(f.get('details_at',''),publish_at); poster_url=f.get('poster_url','').strip();
             if len(poster_url)>500 or (poster_url and not poster_url.startswith(('https://','http://'))): raise Problem(400,'Poster URL must be an http or https address of at most 500 characters.')
             eid=self.db.execute("INSERT INTO events(owner_id,title,category,format,location,safety,status,created_at,publish_at,details_at,poster_url) VALUES(?,?,?,?,?,?,'draft',?,?,?,?)",(me['id'],*values,now,publish_at,details_at,poster_url)).lastrowid
-            self.add_shift(eid,f);log(self.db,me['id'],'event_drafted',eid);return '/dashboard'
+            self.add_shift(eid,f);save_images(self,eid);log(self.db,me['id'],'event_drafted',eid);return '/dashboard'
         match=re.fullmatch(r'/events/(\d+)/(submit|shifts)',p)
         if match:
             eid=int(match[1]);e=self.owned(eid)
@@ -206,8 +225,8 @@ class CoreHandler(BaseHTTPRequestHandler):
             return '/dashboard'
         match=re.fullmatch(r'/shifts/(\d+)/apply',p)
         if match:
-            me=self.need('volunteer');sh=self.db.execute("SELECT s.*,e.status,u.status owner_status,u.review FROM shifts s JOIN events e ON e.id=s.event_id JOIN users u ON u.id=e.owner_id WHERE s.id=?",(int(match[1]),)).fetchone()
-            if not sh or sh['status']!='published' or sh['owner_status']!='active' or sh['review']!='approved' or sh['starts']<=time.time(): raise Problem(409,'This shift is not open for applications.')
+            me=self.need('volunteer');sh=self.db.execute("SELECT s.*,e.status,e.publish_at,e.details_at,u.status owner_status,u.review FROM shifts s JOIN events e ON e.id=s.event_id JOIN users u ON u.id=e.owner_id WHERE s.id=?",(int(match[1]),)).fetchone()
+            if not sh or sh['status']!='published' or sh['owner_status']!='active' or sh['review']!='approved' or max(sh['publish_at'],sh['details_at'])>time.time() or sh['starts']<=time.time(): raise Problem(409,'This shift is not open for applications.')
             try: self.db.execute('INSERT INTO applications(shift_id,volunteer_id) VALUES(?,?)',(sh['id'],me['id']))
             except sqlite3.IntegrityError: raise Problem(409,'You have already applied to this shift. Reapplication is not implemented in this batch.')
             log(self.db,me['id'],'applied',sh['id']);return '/dashboard'
@@ -241,10 +260,14 @@ class CoreHandler(BaseHTTPRequestHandler):
             staff=self.need('staff');eid=int(match[1]);decision=match[2];reason=self.reason()
             event=self.db.execute("SELECT * FROM events WHERE id=? AND status='pending'",(eid,)).fetchone()
             if not event: raise Problem(409,'This event is no longer awaiting review.')
+            if decision=='approve':
+                owner=self.db.execute('SELECT status,review FROM users WHERE id=?',(event['owner_id'],)).fetchone()
+                if owner['status']!='active' or owner['review']!='approved': raise Problem(409,'The contractor must be active and approved before publication.')
+                if not self.db.execute('SELECT 1 FROM shifts WHERE event_id=? AND starts>?',(eid,time.time())).fetchone(): raise Problem(409,'No future shifts remain. Reject the event and ask the contractor to update its schedule.')
             status='published' if decision=='approve' else 'rejected'
             self.db.execute("UPDATE events SET status=?,reviewed_at=?,reviewer_id=?,review_reason=? WHERE id=?",(status,time.time(),staff['id'],reason,eid))
             log(self.db,staff['id'],'event_'+decision,eid,reason)
-            if decision=='approve' and event['publish_at']<=time.time(): log(self.db,staff['id'],'event_publication_notified',eid,'Listing is now public')
+            if decision=='approve' and release_at(event)<=time.time(): log(self.db,staff['id'],'event_publication_notified',eid,'Listing is now public')
             return '/staff/events'
         match=re.fullmatch(r'/staff/users/(\d+)/ban',p)
         if match:
@@ -274,9 +297,10 @@ class LocalServer(ThreadingHTTPServer):
         sock,addr=super().get_request();sock.settimeout(15);return sock,addr
 
 from contractor_review import ContractorReviewMixin
+from workflows import WorkflowsMixin
 
 
-class Handler(ContractorReviewMixin, CoreHandler):
+class Handler(WorkflowsMixin, ContractorReviewMixin, CoreHandler):
     review_error = Problem
 
 
