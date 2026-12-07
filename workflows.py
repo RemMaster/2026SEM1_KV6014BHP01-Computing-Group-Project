@@ -108,10 +108,13 @@ class WorkflowsMixin:
                 values = [f.get(k, '').strip() for k in ['title', 'category', 'format', 'location', 'safety']]
                 if any(not v or len(v) > 500 for v in values) or values[1] not in CATEGORIES:
                     raise self.error(400, 'Fill the event fields using a listed category (maximum 500 characters).')
+                description = f.get('description', event['description']).strip()
+                if len(description) > 500:
+                    raise self.error(400, 'Event description must be at most 500 characters.')
                 publish = self.optional_time(f.get('publish_at', ''), event['publish_at'])
                 details = self.optional_time(f.get('details_at', ''), event['details_at'])
                 # Legacy external image URL is retained, but uploads are preferred.
-                self.db.execute('UPDATE events SET title=?,category=?,format=?,location=?,safety=?,publish_at=?,details_at=? WHERE id=?', (*values, publish, details, eid))
+                self.db.execute('UPDATE events SET title=?,category=?,format=?,location=?,safety=?,description=?,publish_at=?,details_at=? WHERE id=?', (*values, description, publish, details, eid))
             save_images(self, eid)
             log(self.db, self.me['id'], 'event_updated', eid)
             return f'/events/{eid}/edit'
