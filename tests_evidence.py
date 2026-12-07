@@ -22,7 +22,7 @@ def multipart(
     origin=None
 ):
     boundary = 'EventcrewTestBoundary492'
-    values = {'csrf': client.csrf if csrf is None else csrf, 'note': note}
+    values = {'csrf': client.csrf if csrf is None else csrf, 'note': note, 'declaration': 'yes'}
     chunks = []
     for key, value in values.items():
         chunks.append(

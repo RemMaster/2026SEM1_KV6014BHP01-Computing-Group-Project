@@ -52,12 +52,20 @@ def main():
             home = guest.get('/')[1]
             assert 'Priority recruitment first' in home and 'priority-event' in home
             contractor_html = contractor.get('/dashboard')[1]
+<<<<<<< HEAD
             assert '/static/contractor-events.webp' in contractor_html
+=======
+            assert 'My events' in contractor_html
+>>>>>>> 3741372865942114d8c370ec0a6f0291d2f045cf
             assert Path('static/contractor-events.webp').read_bytes().startswith(b'RIFF')
             css = guest.get('/static/styles.css')[1]
             for status in ['pending','approved','rejected','published','draft','waitlisted','withdrawn']:
                 assert f'.status-{status}' in css
+<<<<<<< HEAD
             print('new feature tests: 17 passed')
+=======
+            print('Existing new-features script passed (embedded assertions, not a hard-coded test count)')
+>>>>>>> 3741372865942114d8c370ec0a6f0291d2f045cf
         finally:
             server.shutdown(); server.server_close(); thread.join(timeout=2); db.close()
 

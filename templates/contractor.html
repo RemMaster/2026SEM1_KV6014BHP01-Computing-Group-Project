@@ -1,7 +1,8 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import post, shift_fields with context %}
 
-{% block body %}
+{% block body %}{% if section %}<h1>{{ "My events" if section == "events" else "Applicants & attendance" }}</h1>{% endif %}
+{% if not section %}
     <div class="heading">
         <div>
             <small>CONTRACTOR WORKSPACE</small>
@@ -16,10 +17,7 @@
         <a href="/contractor/evidence">Manage organisation evidence →</a>
     </section>
 
-    <figure class="contractor-showcase">
-        <img src="/static/contractor-events.webp" alt="Volunteers preparing an arts festival, charity run and community workshop" width="1200" height="800">
-        <figcaption>Plan, promote and staff every kind of local event.</figcaption>
-    </figure>
+
 
     <section class="panel">
         <h2><span class="number">01</span> From draft to published</h2>
@@ -39,6 +37,8 @@
         </div>
     </section>
 
+{% endif %}
+{% if section != "applications" %}
     <section class="panel section">
         <h2><span class="number">02</span> My events</h2>
         <div class="table-wrap">
@@ -52,11 +52,12 @@
                     <tr>
                         <td>{{ event.title }}<br><small>{{ event.category }}</small></td>
                         <td>
-                            <span class="tag status status-{{ event.status }}">{{ event.status|title }}</span>
+                            <span class="tag status status-{{ event.display_status }}">{{ event.display_status|title }}</span>
                             {% if event.review_reason %}<br><small>{{ event.review_reason }}</small>{% endif %}
                         </td>
                         <td>
                             {% if event.status in ['draft', 'rejected'] %}
+<a href="/events/{{ event.id }}/edit">Edit details &amp; images</a> · <a href="/events/{{ event.id }}/preview">Preview event</a>
                                 {{ post('/events/' ~ event.id ~ '/submit', 'Resubmit for approval' if event.status == 'rejected' else 'Submit for approval', '') }}
                                 <details>
                                     <summary>Add another role / shift</summary>
@@ -67,7 +68,7 @@
                                     </form>
                                 </details>
                             {% elif event.status == 'published' %}
-                                <a href="/events/{{ event.id }}">View event →</a>
+                                {% if event.display_status == 'published' %}<a href="/events/{{ event.id }}">View event →</a>{% else %}<a href="/events/{{ event.id }}/preview">Preview event</a>{% if event.display_status == 'scheduled' %}<p>Public from {{ event.release_at|date }}</p>{% endif %}{% endif %}{% if event.status in ['draft','rejected'] %}<p><a href="/events/{{ event.id }}/edit">Edit details &amp; images</a></p>{% endif %}
                             {% elif event.status == 'pending' %}
                                 Awaiting staff approval
                             {% else %}
@@ -80,6 +81,8 @@
         </div>
     </section>
 
+{% endif %}
+{% if section != "events" %}
     <section class="panel section" id="applications">
         <h2><span class="number">03</span> Applicant review &amp; attendance</h2>
         <div class="table-wrap">
@@ -94,7 +97,7 @@
                     {% set url = '/applications/' ~ application.id %}
                     <tr>
                         <td>
-                            <strong>{{ application.name }}</strong><br>
+                            <strong>{{ application.name }}</strong><br><a href="/applications/{{ application.id }}/applicant">View applicant profile</a><br>
                             {{ application.title }}
                         </td>
                         <td>
@@ -119,7 +122,7 @@
                                 {% if pending and application.starts > now %}
                                     {{ post(url ~ '/accepted', 'Accept', '') }}
                                     {{ post(url ~ '/rejected', 'Reject') }}
-                                    {{ post(url ~ '/waitlisted', 'Waitlist') }}
+                                    {% if application.status != 'waitlisted' %}{{ post(url ~ '/waitlisted', 'Waitlist') }}{% endif %}
                                 {% elif unconfirmed and application.ends <= now %}
                                     {{ post(url ~ '/confirm', 'Confirm attendance', '') }}
                                 {% elif application.confirmed_at %}
@@ -150,4 +153,4 @@
             </table>
         </div>
     </section>
-{% endblock %}
+{% endif %}{% endblock %}

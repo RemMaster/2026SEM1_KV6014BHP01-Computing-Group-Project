@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 
-{% block body %}
-    <small>STAFF / MODERATION &amp; SAFETY</small>
+{% block body %}{% if section %}<h1>{{ "Accounts" if section == "accounts" else "Audit log" }}</h1>{% endif %}
+{% if not section %}    <small>STAFF / MODERATION &amp; SAFETY</small>
     <h1>Moderation overview</h1>
     <p>Review account status and inspect security-relevant audit events.</p>
 
@@ -25,6 +25,7 @@
         Incident reports and high-risk event queues are not available.
     </div>
 
+{% endif %}{% if section != 'audit' %}
     <section class="panel" id="accounts">
         <h2><span class="number">01</span> Accounts</h2>
         <div class="table-wrap">
@@ -66,6 +67,7 @@
         </div>
     </section>
 
+{% endif %}{% if section != 'accounts' %}
     <section class="panel section" id="audit">
         <h2><span class="number">02</span> Admin action audit log</h2>
         <p>
@@ -91,4 +93,4 @@
             </table>
         </div>
     </section>
-{% endblock %}
+{% endif %}{% endblock %}

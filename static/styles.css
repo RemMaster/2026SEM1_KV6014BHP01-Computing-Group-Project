@@ -511,3 +511,19 @@ td form {
 .contractor-showcase { position:relative; margin:22px 0; overflow:hidden; border-radius:6px; border:1px solid #d9dad7; background:#fff; }
 .contractor-showcase img { width:100%; max-height:280px; object-fit:cover; }
 .contractor-showcase figcaption { position:absolute; left:18px; bottom:16px; margin:0; padding:7px 10px; background:rgba(255,255,255,.92); color:#303130; border-radius:3px; font-size:12px; font-weight:650; }
+/* Repair additions: preserve the existing neutral visual language. */
+:root {--space-2:.5rem;--space-4:1rem;--space-6:1.5rem;--text-xs:.75rem;--text-base:1rem}
+body {font-size:var(--text-base)}small,summary,footer,.tag {font-size:var(--text-xs)}
+.detail-grid {display:grid;grid-template-columns:minmax(9rem,1fr) 3fr;gap:var(--space-4);margin-block:var(--space-4)}
+.detail-grid dt {font-weight:650}.detail-grid dd {margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.media-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:var(--space-6)}
+.media-grid figure {margin:0}.media-grid img {width:100%;height:18rem;object-fit:contain;background:#f3f3f0}
+.preserve-lines {white-space:pre-wrap;overflow-wrap:anywhere}input[type=file] {max-width:100%;font-size:.875rem}
+.status-scheduled {background:#faf2cf;color:#655012}.status-unavailable {background:#eee;color:#555}
+.guest-error {min-height:100dvh;display:grid;place-items:center}.guest-error main {width:min(100%,42rem)}
+.skip-link {position:absolute;left:-9999px}.skip-link:focus {left:1rem;top:1rem;background:white;padding:1rem;z-index:100}
+fieldset {border:1px solid #ddd;margin-block:var(--space-4);padding:var(--space-4)}
+input,select,textarea,button {max-width:100%}button,.button {min-height:44px}a,button {touch-action:manipulation}
+aside a:first-of-type {background:transparent;font-weight:400}aside a[aria-current=page] {background:#eee;font-weight:650}
+@media(max-width:700px) {.detail-grid {grid-template-columns:1fr;gap:.5rem}.detail-grid dd {margin-bottom:1rem}.row,.actions {flex-wrap:wrap}.header-right {margin-left:0}nav {flex-wrap:wrap}.fields {grid-template-columns:1fr}input,select,textarea {font-size:1rem}table {font-size:.875rem}}
+@media(prefers-reduced-motion:reduce) {* {scroll-behavior:auto!important;transition:none!important}}

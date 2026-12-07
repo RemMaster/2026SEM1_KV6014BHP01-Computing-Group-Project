@@ -1,10 +1,1 @@
-{% extends 'base.html' %}
-
-{% block body %}
-    <section class="panel auth">
-        <h1>{{ code }}</h1>
-        <p>{{ message }}</p>
-        <a class="button secondary" href="/">Find events</a>
-        <a class="button" href="/login">Sign in</a>
-    </section>
-{% endblock %}
+{% extends 'base.html' %}{% block body %}<section class="panel auth error-panel" role="alert"><small>REQUEST COULD NOT BE COMPLETED</small><h1>{{ code }}</h1><p>{{ message }}</p><div class="actions"><a class="button secondary" href="/">Find events</a>{% if me %}<a class="button" href="/dashboard">Back to workspace</a>{% else %}<a class="button" href="/login">Sign in</a>{% endif %}</div></section>{% endblock %}

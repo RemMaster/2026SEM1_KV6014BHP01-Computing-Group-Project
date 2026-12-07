@@ -3,12 +3,13 @@
 
 {% block body %}
     <a href="/">← Find events</a>
-    <h1>{{ event.title }}</h1>
+    {% if preview %}<p class="notice">Private preview · {{ display_status|title }} · Public from {{ release_at|date }}</p>{% endif %}<h1>{{ event.title }}</h1>
     <p>{{ event.category }} · {{ event.format }} · {{ event.location }}</p>
-    {% if event.poster_url %}
-        <img class="event-hero-image" src="{{ event.poster_url }}" alt="Promotional image for {{ event.title }}" width="960" height="540">
+    {% if event.poster_url and not media %}
+        {% if event.poster_url.startswith('/static/') %}<img class="event-hero-image" src="{{ event.poster_url }}" alt="Promotional image for {{ event.title }}" width="960" height="540">{% else %}<a href="{{ event.poster_url }}" target="_blank" rel="noopener noreferrer">Open legacy poster (external)</a>{% endif %}
     {% endif %}
 
+    {% include 'event_gallery.html' %}
     <section class="panel">
         <h2>Safety information</h2>
         <p>{{ event.safety }}</p>
@@ -30,7 +31,7 @@
                         <td>{{ shift.starts|date }}<br>to {{ shift.ends|date }}</td>
                         <td>{{ shift.filled }} / {{ shift.capacity }} accepted</td>
                         <td>
-                            {% if shift.starts <= now %}
+                            {% if preview %}Private preview — applications unavailable{% elif shift.starts <= now %}
                                 Closed
                             {% elif me and me.role == 'volunteer' %}
                                 {{ post('/shifts/' ~ shift.id ~ '/apply', 'Apply', '') }}

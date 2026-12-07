@@ -73,8 +73,8 @@
         <div class="cards">
             {% for event in events %}
                 <article class="panel {% if event.needs_people %}priority-event{% endif %}">
-                    {% if event.poster_url %}
-                        <img class="event-poster" src="{{ event.poster_url }}" alt="Promotional image for {{ event.title }}" width="640" height="360" loading="lazy">
+                    {% if event.cover %}<img class="event-poster" src="/event-media/{{ event.cover.id }}" alt="Promotional image for {{ event.title }}" width="640" height="360" loading="lazy">{% elif event.poster_url %}
+                        {% if event.poster_url.startswith('/static/') %}<img class="event-poster" src="{{ event.poster_url }}" alt="Promotional image for {{ event.title }}" width="640" height="360" loading="lazy">{% else %}<a href="{{ event.poster_url }}" target="_blank" rel="noopener noreferrer">Open legacy poster (external)</a>{% endif %}
                     {% endif %}
                     {% if event.needs_people %}<span class="tag priority-tag">Recruiting now · Priority</span>{% endif %}
                     <span class="tag">{{ event.format }}</span>
@@ -83,7 +83,7 @@
                     <p>{{ event.location }}</p>
                     <hr>
                     <small>ROLES &amp; SHIFTS</small>
-                    {% for shift in event.shifts %}
+                    {% for shift in event.shifts if shift.starts > now %}
                         <p>
                             {{ shift.role }} · {{ shift.starts|date }}<br>
                             {{ shift.capacity - shift.filled }} places open
