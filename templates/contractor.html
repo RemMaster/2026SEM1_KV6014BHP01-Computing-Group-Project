@@ -1,156 +1,170 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% from 'macros.html' import post, shift_fields with context %}
-
-{% block body %}{% if section %}<h1>{{ "My events" if section == "events" else "Applicants & attendance" }}</h1>{% endif %}
-{% if not section %}
-    <div class="heading">
-        <div>
-            <small>CONTRACTOR WORKSPACE</small>
-            <h1>Your events, at a glance</h1>
-            <p>Review applications, fill shifts and prepare your next event.</p>
+{% block body %}
+    {% if section %}
+        <h1>{{ "My events" if section == "events" else "Applicants & attendance" }}</h1>
+    {% endif %}
+    {% if not section %}
+        <div class="heading">
+            <div>
+                <small>CONTRACTOR WORKSPACE</small>
+                <h1>Your events, at a glance</h1>
+                <p>Review applications, fill shifts and prepare your next event.</p>
+            </div>
+            <a class="button" href="/events/new">+ Create event</a>
         </div>
-        <a class="button" href="/events/new">+ Create event</a>
-    </div>
-
-    <section class="notice">
-        Contractor verification: <span class="tag status status-{{ me.review }}">{{ me.review|title }}</span>.
-        <a href="/contractor/evidence">Manage organisation evidence →</a>
-    </section>
-
-
-
-    <section class="panel">
-        <h2><span class="number">01</span> From draft to published</h2>
-        <div class="cards">
-            <div>
-                <h3>1 · Event details</h3>
-                <p>Set category, format, location and safety information.</p>
+        <section class="notice">
+            Contractor verification: <span class="tag status status-{{ me.review }}">{{ me.review|title }}</span>.
+            <a href="/contractor/evidence">Manage organisation evidence →</a>
+        </section>
+        <section class="panel">
+            <h2><span class="number">01</span> From draft to published</h2>
+            <div class="cards">
+                <div>
+                    <h3>1 · Event details</h3>
+                    <p>Set category, format, location and safety information.</p>
+                </div>
+                <div>
+                    <h3>2 · Roles &amp; shifts</h3>
+                    <p>Add duties, UTC times and capacity to your draft.</p>
+                </div>
+                <div>
+                    <h3>3 · Review &amp; publish</h3>
+                    <p>Verified contractors submit events for staff approval before publication.</p>
+                </div>
             </div>
-            <div>
-                <h3>2 · Roles &amp; shifts</h3>
-                <p>Add duties, UTC times and capacity to your draft.</p>
-            </div>
-            <div>
-                <h3>3 · Review &amp; publish</h3>
-                <p>Verified contractors submit events for staff approval before publication.</p>
-            </div>
-        </div>
-    </section>
-
-{% endif %}
-{% if section != "applications" %}
-    <section class="panel section">
-        <h2><span class="number">02</span> My events</h2>
-        <div class="table-wrap">
-            <table>
-                <tr>
-                    <th>Event</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-                {% for event in events %}
+        </section>
+    {% endif %}
+    {% if section != "applications" %}
+        <section class="panel section">
+            <h2><span class="number">02</span> My events</h2>
+            <div class="table-wrap">
+                <table>
                     <tr>
-                        <td>{{ event.title }}<br><small>{{ event.category }}</small></td>
-                        <td>
-                            <span class="tag status status-{{ event.display_status }}">{{ event.display_status|title }}</span>
-                            {% if event.review_reason %}<br><small>{{ event.review_reason }}</small>{% endif %}
-                        </td>
-                        <td>
-                            {% if event.status in ['draft', 'rejected'] %}
-<a href="/events/{{ event.id }}/edit">Edit details &amp; images</a> · <a href="/events/{{ event.id }}/preview">Preview event</a>
-                                {{ post('/events/' ~ event.id ~ '/submit', 'Resubmit for approval' if event.status == 'rejected' else 'Submit for approval', '') }}
-                                <details>
-                                    <summary>Add another role / shift</summary>
-                                    <form method="post" action="/events/{{ event.id }}/shifts">
-                                        <input type="hidden" name="csrf" value="{{ csrf }}">
-                                        {{ shift_fields() }}
-                                        <button>Add shift</button>
-                                    </form>
-                                </details>
-                            {% elif event.status == 'published' %}
-                                {% if event.display_status == 'published' %}<a href="/events/{{ event.id }}">View event →</a>{% else %}<a href="/events/{{ event.id }}/preview">Preview event</a>{% if event.display_status == 'scheduled' %}<p>Public from {{ event.release_at|date }}</p>{% endif %}{% endif %}{% if event.status in ['draft','rejected'] %}<p><a href="/events/{{ event.id }}/edit">Edit details &amp; images</a></p>{% endif %}
-                            {% elif event.status == 'pending' %}
-                                Awaiting staff approval
-                            {% else %}
-                                No public action available
-                            {% endif %}
-                        </td>
+                        <th>Event</th>
+                        <th>Status</th>
+                        <th>Action</th>
                     </tr>
-                {% endfor %}
-            </table>
-        </div>
-    </section>
-
-{% endif %}
-{% if section != "events" %}
-    <section class="panel section" id="applications">
-        <h2><span class="number">03</span> Applicant review &amp; attendance</h2>
-        <div class="table-wrap">
-            <table>
-                <tr>
-                    <th>Applicant / event</th>
-                    <th>Shift</th>
-                    <th>Status</th>
-                    <th>Review actions</th>
-                </tr>
-                {% for application in applications %}
-                    {% set url = '/applications/' ~ application.id %}
-                    <tr>
-                        <td>
-                            <strong>{{ application.name }}</strong><br><a href="/applications/{{ application.id }}/applicant">View applicant profile</a><br>
-                            {{ application.title }}
-                        </td>
-                        <td>
-                            {{ application.role }}<br>
-                            <small>{{ application.starts|date }}</small>
-                        </td>
-                        <td>
-                            <span class="tag status {% if application.confirmed_at %}status-completed{% else %}status-{{ application.status }}{% endif %}">
-                                {% if application.confirmed_at %}
-                                    Completed · confirmed
-                                {% else %}
-                                    {{ application.status|title }}
+                    {% for event in events %}
+                        <tr>
+                            <td>
+                                {{ event.title }}
+                                <br>
+                                <small>{{ event.category }}</small>
+                            </td>
+                            <td>
+                                <span class="tag status status-{{ event.display_status }}">{{ event.display_status|title }}</span>
+                                {% if event.review_reason %}
+                                    <br>
+                                    <small>{{ event.review_reason }}</small>
                                 {% endif %}
-                            </span>
-                        </td>
-                        <td>
-                            <div class="actions">
-                                {% set waiting_states = ['pending', 'waitlisted'] %}
-                                {% set pending = application.status in waiting_states %}
-                                {% set accepted = application.status == 'accepted' %}
-                                {% set unconfirmed = accepted and not application.confirmed_at %}
-                                {% if pending and application.starts > now %}
-                                    {{ post(url ~ '/accepted', 'Accept', '') }}
-                                    {{ post(url ~ '/rejected', 'Reject') }}
-                                    {% if application.status != 'waitlisted' %}{{ post(url ~ '/waitlisted', 'Waitlist') }}{% endif %}
-                                {% elif unconfirmed and application.ends <= now %}
-                                    {{ post(url ~ '/confirm', 'Confirm attendance', '') }}
-                                {% elif application.confirmed_at %}
+                            </td>
+                            <td>
+                                {% if event.status in ["draft", "rejected"] %}
+                                    <a href="/events/{{ event.id }}/edit">Edit details &amp; images</a> · <a href="/events/{{ event.id }}/preview">Preview event</a>
+                                    {{ post('/events/' ~ event.id ~ '/submit', 'Resubmit for approval' if event.status == 'rejected' else 'Submit for approval', '') }}
                                     <details>
-                                        <summary>Reverse attendance</summary>
-                                        <form method="post" action="{{ url }}/reverse">
-                                            <input
-                                                type="hidden"
-                                                name="csrf"
-                                                value="{{ csrf }}"
-                                            >
-                                            <label>
-                                                Reason
-                                                <input name="reason" maxlength="500" required>
-                                            </label>
-                                            <button class="danger">Confirm reversal</button>
+                                        <summary>Add another role / shift</summary>
+                                        <form method="post" action="/events/{{ event.id }}/shifts">
+                                            <input type="hidden" name="csrf" value="{{ csrf }}">
+                                            {{ shift_fields() }}
+                                            <button>Add shift</button>
                                         </form>
                                     </details>
+                                {% elif event.status == "published" %}
+                                    {% if event.display_status == "published" %}
+                                        <a href="/events/{{ event.id }}">View event →</a>
+                                    {% else %}
+                                        <a href="/events/{{ event.id }}/preview">Preview event</a>
+                                        {% if event.display_status == "scheduled" %}
+                                            <p>Public from {{ event.release_at|date }}</p>
+                                        {% endif %}
+                                    {% endif %}
+                                    {% if event.status in ["draft","rejected"] %}
+                                        <p><a href="/events/{{ event.id }}/edit">Edit details &amp; images</a></p>
+                                    {% endif %}
+                                {% elif event.status == "pending" %}
+                                    Awaiting staff approval
+                                {% else %}
+                                    No public action available
                                 {% endif %}
-                            </div>
-                        </td>
-                    </tr>
-                {% else %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </section>
+    {% endif %}
+    {% if section != "events" %}
+        <section class="panel section" id="applications">
+            <h2><span class="number">03</span> Applicant review &amp; attendance</h2>
+            <div class="table-wrap">
+                <table>
                     <tr>
-                        <td colspan="4">No applicants yet.</td>
+                        <th>Applicant / event</th>
+                        <th>Shift</th>
+                        <th>Status</th>
+                        <th>Review actions</th>
                     </tr>
-                {% endfor %}
-            </table>
-        </div>
-    </section>
-{% endif %}{% endblock %}
+                    {% for application in applications %}
+                        {% set url = '/applications/' ~ application.id %}
+                        <tr>
+                            <td>
+                                <strong>{{ application.name }}</strong>
+                                <br>
+                                <a href="/applications/{{ application.id }}/applicant">View applicant profile</a>
+                                <br>
+                                {{ application.title }}
+                            </td>
+                            <td>
+                                {{ application.role }}
+                                <br>
+                                <small>{{ application.starts|date }}</small>
+                            </td>
+                            <td>
+                                <span class="tag status {% if application.confirmed_at %}status-completed{% else %}status-{{ application.status }}{% endif %}">
+                                    {% if application.confirmed_at %}
+                                        Completed · confirmed
+                                    {% else %}
+                                        {{ application.status|title }}
+                                    {% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="actions">
+                                    {% set waiting_states = ["pending", "waitlisted"] %}
+                                    {% set pending = application.status in waiting_states %}
+                                    {% set accepted = application.status == 'accepted' %}
+                                    {% set unconfirmed = accepted and not application.confirmed_at %}
+                                    {% if pending and application.starts > now %}
+                                        {{ post(url ~ '/accepted', 'Accept', '') }}
+                                        {{ post(url ~ '/rejected', 'Reject') }}
+                                        {% if application.status != "waitlisted" %}{{ post(url ~ '/waitlisted', 'Waitlist') }}{% endif %}
+                                    {% elif unconfirmed and application.ends <= now %}
+                                        {{ post(url ~ '/confirm', 'Confirm attendance', '') }}
+                                    {% elif application.confirmed_at %}
+                                        <details>
+                                            <summary>Reverse attendance</summary>
+                                            <form method="post" action="{{ url }}/reverse">
+                                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                                <label>
+                                                    Reason
+                                                    <input name="reason" maxlength="500" required>
+                                                </label>
+                                                <button class="danger">Confirm reversal</button>
+                                            </form>
+                                        </details>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="4">No applicants yet.</td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

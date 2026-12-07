@@ -1,72 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Eventcrew{% endblock %}</title>
-    <link rel="stylesheet" href="/static/styles.css">
-</head>
-<body class="{% if full_screen_error %}guest-error{% endif %}">
-<a class="skip-link" href="#main-content">Skip to content</a>
-{% if not full_screen_error %}
-    <header>
-        <a class="brand" href="/">Eventcrew</a>
-        {% if me %}
-            <span class="tag">{{ me.role|title }} workspace</span>
-            <div class="header-right">
-                <span>{{ me.name }}</span>
-                <form method="post" action="/logout">
-                    <input type="hidden" name="csrf" value="{{ csrf }}">
-                    <button class="subtle">Sign out</button>
-                </form>
-            </div>
-        {% else %}
-            <nav>
-                <a href="/">Find events</a>
-                <a href="/guide">Help &amp; safety</a>
-                <a class="button secondary" href="/login">Sign in</a>
-                <a class="button" href="/register">Register account</a>
-            </nav>
-        {% endif %}
-    </header>
-
-    {% if me %}
-        <aside>
-            <small>WORKSPACE</small>
-            <a href="/dashboard" {% if active_path == "/dashboard" %}aria-current="page"{% endif %}>
-                {% if me.role == 'volunteer' %}
-                    My profile
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Eventcrew{% endblock %}</title>
+        <link rel="stylesheet" href="/static/styles.css">
+    </head>
+    <body class="{% if full_screen_error %}guest-error{% endif %}">
+        <a class="skip-link" href="#main-content">Skip to content</a>
+        {% if not full_screen_error %}
+            <header>
+                <a class="brand" href="/">Eventcrew</a>
+                {% if me %}
+                    <span class="tag">{{ me.role|title }} workspace</span>
+                    <div class="header-right">
+                        <span>{{ me.name }}</span>
+                        <form method="post" action="/logout">
+                            <input type="hidden" name="csrf" value="{{ csrf }}">
+                            <button class="subtle">Sign out</button>
+                        </form>
+                    </div>
                 {% else %}
-                    Overview
+                    <nav>
+                        <a href="/">Find events</a>
+                        <a href="/guide">Help &amp; safety</a>
+                        <a class="button secondary" href="/login">Sign in</a>
+                        <a class="button" href="/register">Register account</a>
+                    </nav>
                 {% endif %}
-            </a>
-            <a href="/">Find events</a>
-            {% if me.role == 'contractor' %}
-                <a href="/contractor/events" {% if active_path == "/contractor/events" %}aria-current="page"{% endif %}>My events</a>
-                <a href="/events/new" {% if active_path == "/events/new" %}aria-current="page"{% endif %}>Create event</a>
-                <a href="/contractor/evidence" {% if active_path == "/contractor/evidence" %}aria-current="page"{% endif %}>Verification</a>
-                <a href="/contractor/applications" {% if active_path == "/contractor/applications" %}aria-current="page"{% endif %}>Applicants &amp; attendance</a>
-            {% elif me.role == 'staff' %}
-                <a href="/staff/contractors" {% if active_path == "/staff/contractors" %}aria-current="page"{% endif %}>Contractor approvals</a>
-                <a href="/staff/events" {% if active_path == "/staff/events" %}aria-current="page"{% endif %}>Event approvals</a>
-                <a href="/staff/accounts" {% if active_path == "/staff/accounts" %}aria-current="page"{% endif %}>Accounts</a>
-                <a href="/staff/audit" {% if active_path == "/staff/audit" %}aria-current="page"{% endif %}>Audit log</a>
-            {% else %}
-                <a href="/volunteer/applications" {% if active_path == "/volunteer/applications" %}aria-current="page"{% endif %}>Applications</a>
-                <a href="/volunteer/reputation" {% if active_path == "/volunteer/reputation" %}aria-current="page"{% endif %}>Reputation</a>
+            </header>
+            {% if me %}
+                <aside>
+                    <small>WORKSPACE</small>
+                    <a href="/dashboard"
+                       {% if active_path == "/dashboard" %}aria-current="page"{% endif %}>
+                        {% if me.role == "volunteer" %}
+                            My profile
+                        {% else %}
+                            Overview
+                        {% endif %}
+                    </a>
+                    <a href="/">Find events</a>
+                    {% if me.role == "contractor" %}
+                        <a href="/contractor/events"
+                           {% if active_path == "/contractor/events" %} aria-current="page" {% endif %}>My events</a>
+                        <a href="/events/new"
+                           {% if active_path == "/events/new" %} aria-current="page" {% endif %}>Create event</a>
+                        <a href="/contractor/evidence"
+                           {% if active_path == "/contractor/evidence" %} aria-current="page" {% endif %}>Verification</a>
+                        <a href="/contractor/applications"
+                           {% if active_path == "/contractor/applications" %} aria-current="page" {% endif %}>Applicants &amp; attendance</a>
+                    {% elif me.role == "staff" %}
+                        <a href="/staff/contractors"
+                           {% if active_path == "/staff/contractors" %} aria-current="page" {% endif %}>Contractor approvals</a>
+                        <a href="/staff/events"
+                           {% if active_path == "/staff/events" %} aria-current="page" {% endif %}>Event approvals</a>
+                        <a href="/staff/accounts"
+                           {% if active_path == "/staff/accounts" %} aria-current="page" {% endif %}>Accounts</a>
+                        <a href="/staff/audit"
+                           {% if active_path == "/staff/audit" %} aria-current="page" {% endif %}>Audit log</a>
+                    {% else %}
+                        <a href="/volunteer/applications"
+                           {% if active_path == "/volunteer/applications" %} aria-current="page" {% endif %}>Applications</a>
+                        <a href="/volunteer/reputation"
+                           {% if active_path == "/volunteer/reputation" %} aria-current="page" {% endif %}>Reputation</a>
+                    {% endif %}
+                    <hr>
+                    <a href="/guide">Help &amp; safety ↗</a>
+                </aside>
             {% endif %}
-            <hr>
-            <a href="/guide">Help &amp; safety ↗</a>
-        </aside>
-    {% endif %}
-
-    {% endif %}
-    <main id="main-content" class="{% if me %}workspace{% else %}public{% endif %}">
-        {% block body %}{% endblock %}
-    </main>
-
-    {% if not full_screen_error %}<footer>
-        Eventcrew · Local demonstration · All times shown in UTC.
-    </footer>{% endif %}
-</body>
+        {% endif %}
+        <main id="main-content"
+              class="{% if me %}workspace{% else %}public{% endif %}">
+            {% block body %}{% endblock %}
+        </main>
+        {% if not full_screen_error %}
+            <footer>
+                Eventcrew · Local demonstration · All times shown in UTC.
+            </footer>
+        {% endif %}
+    </body>
 </html>

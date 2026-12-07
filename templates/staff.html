@@ -1,96 +1,96 @@
-{% extends 'base.html' %}
-
-{% block body %}{% if section %}<h1>{{ "Accounts" if section == "accounts" else "Audit log" }}</h1>{% endif %}
-{% if not section %}    <small>STAFF / MODERATION &amp; SAFETY</small>
-    <h1>Moderation overview</h1>
-    <p>Review account status and inspect security-relevant audit events.</p>
-
-    <div class="metrics">
-        <section class="panel">
-            <small>PENDING CONTRACTORS</small>
-            <strong>{{ pending }}</strong>
-        </section>
-        <section class="panel">
-            <small>AUDIT EVENTS SHOWN</small>
-            <strong>{{ audit|length }}</strong>
-        </section>
-        <section class="panel">
-            <small>SECURITY FOUNDATION</small>
-            <strong>Core</strong>
-        </section>
-    </div>
-
-    <div class="notice">
-        <a href="/staff/evidence">Review assigned contractor evidence →</a>
-        Incident reports and high-risk event queues are not available.
-    </div>
-
-{% endif %}{% if section != 'audit' %}
-    <section class="panel" id="accounts">
-        <h2><span class="number">01</span> Accounts</h2>
-        <div class="table-wrap">
-            <table>
-                <tr>
-                    <th>Name</th>
-                    <th>Role / status</th>
-                    <th>Action</th>
-                </tr>
-                {% for user in users %}
-                    <tr>
-                        <td>{{ user.name }}</td>
-                        <td>
-                            {{ user.role }} · <span class="tag status status-{{ user.status }}">{{ user.status|title }}</span>
-                            {% if user.role == 'contractor' %}
-                                · <span class="tag status status-{{ user.review }}">{{ user.review|title }}</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if user.role != 'staff' and user.status == 'active' %}
-                                <details>
-                                    <summary>Ban account</summary>
-                                    <form method="post" action="/staff/users/{{ user.id }}/ban">
-                                        <input type="hidden" name="csrf" value="{{ csrf }}">
-                                        <label>
-                                            Reason
-                                            <input name="reason" maxlength="500" required>
-                                        </label>
-                                        <button class="danger">
-                                            Confirm ban of {{ user.name }}
-                                        </button>
-                                    </form>
-                                </details>
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </table>
+{% extends "base.html" %}
+{% block body %}
+    {% if section %}
+        <h1>{{ "Accounts" if section == "accounts" else "Audit log" }}</h1>
+    {% endif %}
+    {% if not section %}
+        <small>STAFF / MODERATION &amp; SAFETY</small>
+        <h1>Moderation overview</h1>
+        <p>Review account status and inspect security-relevant audit events.</p>
+        <div class="metrics">
+            <section class="panel">
+                <small>PENDING CONTRACTORS</small>
+                <strong>{{ pending }}</strong>
+            </section>
+            <section class="panel">
+                <small>AUDIT EVENTS SHOWN</small>
+                <strong>{{ audit|length }}</strong>
+            </section>
+            <section class="panel">
+                <small>SECURITY FOUNDATION</small>
+                <strong>Core</strong>
+            </section>
         </div>
-    </section>
-
-{% endif %}{% if section != 'accounts' %}
-    <section class="panel section" id="audit">
-        <h2><span class="number">02</span> Admin action audit log</h2>
-        <p>
-            Actor, timestamp, target and reason.
-            Passwords and raw session tokens are not recorded.
-        </p>
-        <div class="table-wrap">
-            <table>
-                <tr>
-                    <th>Date / time</th>
-                    <th>Actor</th>
-                    <th>Action / target</th>
-                    <th>Reason</th>
-                </tr>
-                {% for entry in audit %}
-                    <tr>
-                        <td>{{ entry.at|date }}</td>
-                        <td>{{ entry.name or 'Anonymous / system' }}</td>
-                        <td>{{ entry.action }} · {{ entry.target }}</td>
-                        <td>{{ entry.reason }}</td>
-                    </tr>
-                {% endfor %}
-            </table>
+        <div class="notice">
+            <a href="/staff/evidence">Review assigned contractor evidence →</a>
+            Incident reports and high-risk event queues are not available.
         </div>
-    </section>
-{% endif %}{% endblock %}
+    {% endif %}
+    {% if section != "audit" %}
+        <section class="panel" id="accounts">
+            <h2><span class="number">01</span> Accounts</h2>
+            <div class="table-wrap">
+                <table>
+                    <tr>
+                        <th>Name</th>
+                        <th>Role / status</th>
+                        <th>Action</th>
+                    </tr>
+                    {% for user in users %}
+                        <tr>
+                            <td>{{ user.name }}</td>
+                            <td>
+                                {{ user.role }} · <span class="tag status status-{{ user.status }}">{{ user.status|title }}</span>
+                                {% if user.role == "contractor" %}
+                                    · <span class="tag status status-{{ user.review }}">{{ user.review|title }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if user.role != "staff" and user.status == "active" %}
+                                    <details>
+                                        <summary>Ban account</summary>
+                                        <form method="post" action="/staff/users/{{ user.id }}/ban">
+                                            <input type="hidden" name="csrf" value="{{ csrf }}">
+                                            <label>
+                                                Reason
+                                                <input name="reason" maxlength="500" required>
+                                            </label>
+                                            <button class="danger">Confirm ban of {{ user.name }}</button>
+                                        </form>
+                                    </details>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </section>
+    {% endif %}
+    {% if section != "accounts" %}
+        <section class="panel section" id="audit">
+            <h2><span class="number">02</span> Admin action audit log</h2>
+            <p>
+                Actor, timestamp, target and reason.
+                Passwords and raw session tokens are not recorded.
+            </p>
+            <div class="table-wrap">
+                <table>
+                    <tr>
+                        <th>Date / time</th>
+                        <th>Actor</th>
+                        <th>Action / target</th>
+                        <th>Reason</th>
+                    </tr>
+                    {% for entry in audit %}
+                        <tr>
+                            <td>{{ entry.at|date }}</td>
+                            <td>{{ entry.name or 'Anonymous / system' }}</td>
+                            <td>{{ entry.action }} · {{ entry.target }}</td>
+                            <td>{{ entry.reason }}</td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

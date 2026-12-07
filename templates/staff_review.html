@@ -1,1 +1,40 @@
-{% extends 'base.html' %}{% block body %}<small>STAFF / CONTRACTOR REVIEW</small><h1>Contractor approvals</h1><p>{{ pending }} registrations awaiting a decision. Review complete details before making a decision.</p><a class="button secondary" href="/staff/evidence">Assigned submissions</a><section class="panel section"><h2>Registration requests</h2><div class="table-wrap"><table><thead><tr><th>Applicant</th><th>Email</th><th>Account</th><th>Verification</th><th>Evidence</th><th>Details</th></tr></thead><tbody>{% for c in contractors %}<tr><td>{{ c.name }}</td><td>{{ c.email }}</td><td>{{ c.status|title }}</td><td><span class="tag status status-{{ c.review }}">{{ c.review|title }}</span></td><td>{{ 'Assigned to you' if c.can_decide else 'Not ready / assigned elsewhere' }}</td><td><a class="button secondary" href="/staff/contractors/{{ c.id }}">View details</a></td></tr>{% else %}<tr><td colspan="6">No registration requests.</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+{% extends "base.html" %}
+{% block body %}
+    <small>STAFF / CONTRACTOR REVIEW</small>
+    <h1>Contractor approvals</h1>
+    <p>{{ pending }} registrations awaiting a decision. Review complete details before making a decision.</p>
+    <a class="button secondary" href="/staff/evidence">Assigned submissions</a>
+    <section class="panel section">
+        <h2>Registration requests</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Applicant</th>
+                        <th>Email</th>
+                        <th>Account</th>
+                        <th>Verification</th>
+                        <th>Evidence</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in contractors %}
+                        <tr>
+                            <td>{{ c.name }}</td>
+                            <td>{{ c.email }}</td>
+                            <td>{{ c.status|title }}</td>
+                            <td><span class="tag status status-{{ c.review }}">{{ c.review|title }}</span></td>
+                            <td>{{ 'Assigned to you' if c.can_decide else 'Not ready / assigned elsewhere' }}</td>
+                            <td><a class="button secondary" href="/staff/contractors/{{ c.id }}">View details</a></td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6">No registration requests.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

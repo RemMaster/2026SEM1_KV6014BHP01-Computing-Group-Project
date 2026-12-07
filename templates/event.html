@@ -1,20 +1,36 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% from 'macros.html' import post with context %}
-
 {% block body %}
     <a href="/">← Find events</a>
-    {% if preview %}<p class="notice">Private preview · {{ display_status|title }} · Public from {{ release_at|date }}</p>{% endif %}<h1>{{ event.title }}</h1>
+    {% if preview %}
+        <p class="notice">Private preview · {{ display_status|title }} · Public from {{ release_at|date }}</p>
+    {% endif %}
+    <h1>{{ event.title }}</h1>
     <p>{{ event.category }} · {{ event.format }} · {{ event.location }}</p>
     {% if event.poster_url and not media %}
-        {% if event.poster_url.startswith('/static/') %}<img class="event-hero-image" src="{{ event.poster_url }}" alt="Promotional image for {{ event.title }}" width="960" height="540">{% else %}<a href="{{ event.poster_url }}" target="_blank" rel="noopener noreferrer">Open legacy poster (external)</a>{% endif %}
+        {% if event.poster_url.startswith("/static/") %}
+            <img class="event-hero-image"
+                 src="{{ event.poster_url }}"
+                 alt="Promotional image for {{ event.title }}"
+                 width="960"
+                 height="540">
+        {% else %}
+            <a href="{{ event.poster_url }}"
+               target="_blank"
+               rel="noopener noreferrer">Open legacy poster (external)</a>
+        {% endif %}
     {% endif %}
-
-    {% include 'event_gallery.html' %}
+    {% include "event_gallery.html" %}
+    {% if event.description %}
+        <section class="panel section">
+            <h2>About this event</h2>
+            <p>{{ event.description }}</p>
+        </section>
+    {% endif %}
     <section class="panel">
         <h2>Safety information</h2>
         <p>{{ event.safety }}</p>
     </section>
-
     <section class="panel section">
         <h2>Roles &amp; shifts</h2>
         <div class="table-wrap">
@@ -28,12 +44,16 @@
                 {% for shift in shifts %}
                     <tr>
                         <td>{{ shift.role }}</td>
-                        <td>{{ shift.starts|date }}<br>to {{ shift.ends|date }}</td>
+                        <td>
+                            {{ shift.starts|date }}
+                            <br>
+                            to {{ shift.ends|date }}
+                        </td>
                         <td>{{ shift.filled }} / {{ shift.capacity }} accepted</td>
                         <td>
                             {% if preview %}Private preview — applications unavailable{% elif shift.starts <= now %}
                                 Closed
-                            {% elif me and me.role == 'volunteer' %}
+                            {% elif me and me.role == "volunteer" %}
                                 {{ post('/shifts/' ~ shift.id ~ '/apply', 'Apply', '') }}
                             {% elif not me %}
                                 <a class="button" href="/login">Sign in to apply</a>

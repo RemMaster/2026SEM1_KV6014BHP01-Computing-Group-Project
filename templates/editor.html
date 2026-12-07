@@ -1,8 +1,82 @@
-{% extends 'base.html' %}{% from 'macros.html' import shift_fields,post with context %}
-{% block body %}<h1>{{ 'Edit event draft' if editing else 'Create an event draft' }}</h1>
-<p>Upload an event poster and promotional photos. All times are UTC. Both listing and details become public at the later requested time, after staff approval. Leave both blank for immediate publication after approval.</p>
-<form class="panel" method="post" enctype="multipart/form-data" action="{{ '/events/' ~ event.id ~ '/edit' if editing else '/events' }}"><input type="hidden" name="csrf" value="{{ csrf }}">
-<div class="fields"><label>Event name<input name="title" maxlength="500" value="{{ event.title if editing else '' }}" required></label><label>Location<input name="location" maxlength="500" value="{{ event.location if editing else '' }}" required></label><label>Category<select name="category">{% for category in categories %}<option {% if editing and event.category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></label><label>Format<input name="format" maxlength="500" value="{{ event.format if editing else '' }}" required></label><label>Listing requested (UTC)<input name="publish_at" type="datetime-local" value="{{ event.publish_at|datetime_local if editing else '' }}"></label><label>Details requested (UTC)<input name="details_at" type="datetime-local" value="{{ event.details_at|datetime_local if editing else '' }}"></label><label class="wide">Safety information<textarea name="safety" maxlength="500" required>{{ event.safety if editing else '' }}</textarea></label></div>
-<fieldset><legend>Event poster &amp; promotional photos</legend><p>PNG or JPEG, up to 5 MiB each, maximum four images per event. Saved pictures appear on the staff review and published event page.</p>{% for slot,title in [('poster','Event poster'),('promo1','Promotional photo 1'),('promo2','Promotional photo 2'),('promo3','Promotional photo 3')] %}<label>{{ title }}<input name="{{ slot }}" type="file" accept="image/png,image/jpeg"></label>{% endfor %}</fieldset>
-{% if not editing %}<h2>Initial role &amp; shift</h2>{{ shift_fields() }}{% endif %}<button>{{ 'Save changes' if editing else 'Save draft' }}</button></form>
-{% if editing %}{% include 'event_gallery.html' %}<section class="panel section"><h2>Manage saved draft images</h2>{% for image in media %}<p>{{ image.name }} {{ post('/events/' ~ event.id ~ '/media/' ~ image.id ~ '/delete','Remove image') }}</p>{% endfor %}</section><section class="panel section"><h2>Roles &amp; shifts</h2>{% for shift in shifts %}<details><summary>{{ shift.role }} · {{ shift.starts|date }} · Edit shift</summary><form method="post" action="/events/{{ event.id }}/shifts/{{ shift.id }}/edit"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Role name<input name="shift_role" value="{{ shift.role }}" maxlength="100" required></label><label>Start (UTC)<input name="starts" type="datetime-local" value="{{ shift.starts|datetime_local }}" required></label><label>End (UTC)<input name="ends" type="datetime-local" value="{{ shift.ends|datetime_local }}" required></label><label>Capacity<input name="capacity" type="number" min="1" max="500" value="{{ shift.capacity }}" required></label><button>Save shift</button></form></details>{% endfor %}<h3>Add another shift</h3><form method="post" action="/events/{{ event.id }}/shifts"><input type="hidden" name="csrf" value="{{ csrf }}">{{ shift_fields() }}<button>Add shift</button></form></section><a class="button secondary" href="/contractor/events">Back to my events</a>{% endif %}{% endblock %}
+{% extends "base.html" %}{% from 'macros.html' import shift_fields,post with context %}
+{% block body %}
+    <h1>{{ 'Edit event draft' if editing else 'Create an event draft' }}</h1>
+    <p>Upload an event poster and promotional photos. All times are UTC. Both listing and details become public at the later requested time, after staff approval. Leave both blank for immediate publication after approval.</p>
+    <form class="panel"
+          method="post"
+          enctype="multipart/form-data"
+          action="{{ '/events/' ~ event.id ~ '/edit' if editing else '/events' }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="fields"><label>Event name<input name="title"
+       maxlength="500"
+       value="{{ event.title if editing else '' }}"
+       required></label><label>Location<input name="location"
+       maxlength="500"
+       value="{{ event.location if editing else '' }}"
+       required></label><label>Category<select name="category">{% for category in categories %}<option {% if editing and event.category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></label><label>Format<input name="format"
+       maxlength="500"
+       value="{{ event.format if editing else '' }}"
+       required></label><label>Listing requested (UTC)<input name="publish_at"
+       type="datetime-local"
+       value="{{ event.publish_at|datetime_local if editing else '' }}"></label><label>Details requested (UTC)<input name="details_at"
+       type="datetime-local"
+       value="{{ event.details_at|datetime_local if editing else '' }}"></label>
+            <label class="wide">
+                Event description
+                <textarea name="description" maxlength="500">{{ event.description if editing else '' }}</textarea>
+            </label>
+            <label class="wide">Safety information<textarea name="safety" maxlength="500" required>{{ event.safety if editing else '' }}</textarea></label>
+        </div>
+        <fieldset>
+            <legend>Event poster &amp; promotional photos</legend>
+            <p>PNG or JPEG, up to 5 MiB each, maximum four images per event. Saved pictures appear on the staff review and published event page.</p>
+            {% for slot,title in [('poster','Event poster'),('promo1','Promotional photo 1'),('promo2','Promotional photo 2'),('promo3','Promotional photo 3')] %}
+                <label>
+                    {{ title }}<input name="{{ slot }}" type="file" accept="image/png,image/jpeg">
+                </label>
+            {% endfor %}
+        </fieldset>
+        {% if not editing %}
+            <h2>Initial role &amp; shift</h2>
+            {{ shift_fields() }}
+        {% endif %}
+        <button>{{ 'Save changes' if editing else 'Save draft' }}</button>
+    </form>
+    {% if editing %}
+        {% include "event_gallery.html" %}
+        <section class="panel section">
+            <h2>Manage saved draft images</h2>
+            {% for image in media %}
+                <p>{{ image.name }} {{ post('/events/' ~ event.id ~ '/media/' ~ image.id ~ '/delete','Remove image') }}</p>
+            {% endfor %}
+        </section>
+        <section class="panel section">
+            <h2>Roles &amp; shifts</h2>
+            {% for shift in shifts %}
+                <details>
+                    <summary>{{ shift.role }} · {{ shift.starts|date }} · Edit shift</summary>
+                    <form method="post"
+                          action="/events/{{ event.id }}/shifts/{{ shift.id }}/edit">
+                        <input type="hidden" name="csrf" value="{{ csrf }}"><label>Role name<input name="shift_role" value="{{ shift.role }}" maxlength="100" required></label><label>Start (UTC)<input name="starts"
+       type="datetime-local"
+       value="{{ shift.starts|datetime_local }}"
+       required></label><label>End (UTC)<input name="ends"
+       type="datetime-local"
+       value="{{ shift.ends|datetime_local }}"
+       required></label><label>Capacity<input name="capacity"
+       type="number"
+       min="1"
+       max="500"
+       value="{{ shift.capacity }}"
+       required></label><button>Save shift</button>
+                    </form>
+                </details>
+            {% endfor %}
+            <h3>Add another shift</h3>
+            <form method="post" action="/events/{{ event.id }}/shifts">
+                <input type="hidden" name="csrf" value="{{ csrf }}">{{ shift_fields() }}<button>Add shift</button>
+            </form>
+        </section>
+        <a class="button secondary" href="/contractor/events">Back to my events</a>
+    {% endif %}
+{% endblock %}

@@ -1,1 +1,40 @@
-{% extends 'base.html' %}{% block body %}<small>STAFF / EVENTS</small><h1>Event approvals</h1><p>Open an event to review content, release time, photos and shifts before deciding.</p><section class="panel"><div class="table-wrap"><table><thead><tr><th>Event</th><th>Contractor</th><th>Category</th><th>Location</th><th>Display status</th><th>Public from (UTC)</th><th>Details</th></tr></thead><tbody>{% for e in events %}<tr><td>{{ e.title }}</td><td>{{ e.owner_name }}</td><td>{{ e.category }}</td><td>{{ e.location }}</td><td><span class="tag status status-{{ e.display_status }}">{{ e.display_status|title }}</span></td><td>{{ e.release_at|date }}</td><td><a class="button secondary" href="/staff/events/{{ e.id }}">View details</a></td></tr>{% else %}<tr><td colspan="7">No event submissions.</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+{% extends "base.html" %}
+{% block body %}
+    <small>STAFF / EVENTS</small>
+    <h1>Event approvals</h1>
+    <p>Open an event to review content, release time, photos and shifts before deciding.</p>
+    <section class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Contractor</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Display status</th>
+                        <th>Public from (UTC)</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in events %}
+                        <tr>
+                            <td>{{ e.title }}</td>
+                            <td>{{ e.owner_name }}</td>
+                            <td>{{ e.category }}</td>
+                            <td>{{ e.location }}</td>
+                            <td><span class="tag status status-{{ e.display_status }}">{{ e.display_status|title }}</span></td>
+                            <td>{{ e.release_at|date }}</td>
+                            <td><a class="button secondary" href="/staff/events/{{ e.id }}">View details</a></td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="7">No event submissions.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

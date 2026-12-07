@@ -1,39 +1,29 @@
-{% extends 'base.html' %}
-
+{% extends "base.html" %}
 {% block body %}
     <section class="hero">
         <small>02 &nbsp; FIND YOUR NEXT VOLUNTEER SHIFT</small>
         <h1>Good events need good people.</h1>
         <p>Discover local events, choose a role and apply for a shift that fits your schedule.</p>
-
         <form method="get" class="panel search">
             <div class="fields">
                 <label>
                     Keyword or event
-                    <input
-                        name="q"
-                        placeholder="Event name…"
-                        value="{{ query.get('q', [''])[0] }}"
-                    >
+                    <input name="q"
+                           placeholder="Event name…"
+                           value="{{ query.get('q', [''])[0] }}">
                 </label>
                 <label>
                     Location
-                    <input
-                        name="location"
-                        placeholder="Bristol"
-                        value="{{ query.get('location', [''])[0] }}"
-                    >
+                    <input name="location"
+                           placeholder="Bristol"
+                           value="{{ query.get('location', [''])[0] }}">
                 </label>
                 <label>
                     Category
                     <select name="category">
                         <option value="">All 10 categories</option>
                         {% for category in categories %}
-                            <option
-                                {% if query.get('category', [''])[0] == category %}
-                                    selected
-                                {% endif %}
-                            >{{ category }}</option>
+                            <option {% if query.get('category', [''])[0] == category %} selected {% endif %}>{{ category }}</option>
                         {% endfor %}
                     </select>
                 </label>
@@ -42,11 +32,7 @@
                     <select name="format">
                         <option value="">All formats</option>
                         {% for format in ['Concert', 'Competition', 'Training Class', 'Festival'] %}
-                            <option
-                                {% if query.get('format', [''])[0] == format %}
-                                    selected
-                                {% endif %}
-                            >{{ format }}</option>
+                            <option {% if query.get('format', [''])[0] == format %} selected {% endif %}>{{ format }}</option>
                         {% endfor %}
                     </select>
                 </label>
@@ -54,7 +40,6 @@
             <button>Search events</button>
         </form>
     </section>
-
     <section>
         <h2><span class="number">03</span> Browse all 10 core categories</h2>
         <p>Categories describe the event; formats are filtered separately.</p>
@@ -66,17 +51,36 @@
             {% endfor %}
         </div>
     </section>
-
     <section class="section">
         <h2><span class="number">04</span> Available events</h2>
         <p>{{ events|length }} results · Priority recruitment first, then nearest date · All times in UTC</p>
         <div class="cards">
             {% for event in events %}
                 <article class="panel {% if event.needs_people %}priority-event{% endif %}">
-                    {% if event.cover %}<img class="event-poster" src="/event-media/{{ event.cover.id }}" alt="Promotional image for {{ event.title }}" width="640" height="360" loading="lazy">{% elif event.poster_url %}
-                        {% if event.poster_url.startswith('/static/') %}<img class="event-poster" src="{{ event.poster_url }}" alt="Promotional image for {{ event.title }}" width="640" height="360" loading="lazy">{% else %}<a href="{{ event.poster_url }}" target="_blank" rel="noopener noreferrer">Open legacy poster (external)</a>{% endif %}
+                    {% if event.cover %}
+                        <img class="event-poster"
+                             src="/event-media/{{ event.cover.id }}"
+                             alt="Promotional image for {{ event.title }}"
+                             width="640"
+                             height="360"
+                             loading="lazy">
+                    {% elif event.poster_url %}
+                        {% if event.poster_url.startswith("/static/") %}
+                            <img class="event-poster"
+                                 src="{{ event.poster_url }}"
+                                 alt="Promotional image for {{ event.title }}"
+                                 width="640"
+                                 height="360"
+                                 loading="lazy">
+                        {% else %}
+                            <a href="{{ event.poster_url }}"
+                               target="_blank"
+                               rel="noopener noreferrer">Open legacy poster (external)</a>
+                        {% endif %}
                     {% endif %}
-                    {% if event.needs_people %}<span class="tag priority-tag">Recruiting now · Priority</span>{% endif %}
+                    {% if event.needs_people %}
+                        <span class="tag priority-tag">Recruiting now · Priority</span>
+                    {% endif %}
                     <span class="tag">{{ event.format }}</span>
                     <h3>{{ event.title }}</h3>
                     <p>{{ event.category }}</p>
@@ -85,20 +89,18 @@
                     <small>ROLES &amp; SHIFTS</small>
                     {% for shift in event.shifts if shift.starts > now %}
                         <p>
-                            {{ shift.role }} · {{ shift.starts|date }}<br>
+                            {{ shift.role }} · {{ shift.starts|date }}
+                            <br>
                             {{ shift.capacity - shift.filled }} places open
                         </p>
                     {% endfor %}
-                    <a class="button secondary" href="/events/{{ event.id }}">
-                        View shifts &amp; apply →
-                    </a>
+                    <a class="button secondary" href="/events/{{ event.id }}">View shifts &amp; apply →</a>
                 </article>
             {% else %}
                 <p>No matching events. Try another filter.</p>
             {% endfor %}
         </div>
     </section>
-
     <section class="section">
         <h2><span class="number">05</span> How applying works</h2>
         <div class="cards">
@@ -112,13 +114,10 @@
             </div>
             <div>
                 <h3>Attend &amp; build reputation</h3>
-                <p>
-                    Only confirmed completed events count towards category-specific Senior status.
-                </p>
+                <p>Only confirmed completed events count towards category-specific Senior status.</p>
             </div>
         </div>
     </section>
-
     <section class="panel section">
         <h2>Organising an event? Build your crew.</h2>
         <p>Contractors may draft events. Publishing requires approved organisation evidence.</p>

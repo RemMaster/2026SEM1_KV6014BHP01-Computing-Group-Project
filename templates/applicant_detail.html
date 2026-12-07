@@ -1,1 +1,44 @@
-{% extends 'base.html' %}{% block body %}<a href="/contractor/applications">← Applicants &amp; attendance</a><h1>{{ volunteer.name }} · Applicant profile</h1><section class="panel"><h2>Application</h2><dl class="detail-grid"><dt>Event</dt><dd>{{ application.title }}</dd><dt>Role</dt><dd>{{ application.role }}</dd><dt>Status</dt><dd>{{ application.status|title }}</dd><dt>Contact email</dt><dd>{{ volunteer.email }}</dd></dl></section><section class="panel section"><h2>CV / personal statement</h2><p class="preserve-lines">{{ volunteer.cv or 'Not provided' }}</p><h2>Skills</h2><p class="preserve-lines">{{ volunteer.skills or 'Not provided' }}</p><h2>Experience (self-reported)</h2><p class="preserve-lines">{{ volunteer.experience or 'Not provided' }}</p></section><section class="panel section"><h2>Verified completed events</h2><p>{{ total }} distinct confirmed completed events across all categories. Multiple shifts in the same event count once.</p><p>These are all-time totals; Senior status still uses the preceding twelve months.</p>{% for count in counts %}<div class="row"><strong>{{ count.category }}</strong><span>{{ count.n }} verified events</span></div>{% else %}<p>No confirmed completions.</p>{% endfor %}</section>{% endblock %}
+{% extends "base.html" %}
+{% block body %}
+    <a href="/contractor/applications">← Applicants &amp; attendance</a>
+    <h1>{{ volunteer.name }} · Applicant profile</h1>
+    <section class="panel">
+        <h2>Application</h2>
+        <dl class="detail-grid">
+            <dt>Event</dt>
+            <dd>
+                {{ application.title }}
+            </dd>
+            <dt>Role</dt>
+            <dd>
+                {{ application.role }}
+            </dd>
+            <dt>Status</dt>
+            <dd>
+                {{ application.status|title }}
+            </dd>
+            <dt>Contact email</dt>
+            <dd>
+                {{ volunteer.email }}
+            </dd>
+        </dl>
+    </section>
+    <section class="panel section">
+        <h2>CV / personal statement</h2>
+        <p class="preserve-lines">{{ volunteer.cv or 'Not provided' }}</p>
+        <h2>Skills</h2>
+        <p class="preserve-lines">{{ volunteer.skills or 'Not provided' }}</p>
+        <h2>Experience (self-reported)</h2>
+        <p class="preserve-lines">{{ volunteer.experience or 'Not provided' }}</p>
+    </section>
+    <section class="panel section">
+        <h2>Verified completed events</h2>
+        <p>{{ total }} distinct confirmed completed events across all categories. Multiple shifts in the same event count once.</p>
+        <p>These are all-time totals; Senior status still uses the preceding twelve months.</p>
+        {% for count in counts %}
+            <div class="row"><strong>{{ count.category }}</strong><span>{{ count.n }} verified events</span></div>
+        {% else %}
+            <p>No confirmed completions.</p>
+        {% endfor %}
+    </section>
+{% endblock %}
