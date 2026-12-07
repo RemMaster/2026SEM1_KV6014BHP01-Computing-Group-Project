@@ -3,7 +3,7 @@
 
 {% block body %}
     <h1>Create an event draft</h1>
-    <p>Start with one role and shift; add more shifts before publishing.</p>
+    <p>Start with one role and shift; add more shifts before submitting for staff approval.</p>
     <form class="panel" method="post" action="/events">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="fields">
@@ -31,6 +31,18 @@
                     placeholder="Concert, Competition, Training Class…"
                     required
                 >
+            </label>
+            <label>
+                Listing publication time <small>(UTC)</small>
+                <input name="publish_at" type="datetime-local">
+            </label>
+            <label>
+                Detail page publication time <small>(UTC)</small>
+                <input name="details_at" type="datetime-local">
+            </label>
+            <label class="wide">
+                Event poster / promotional image URL <small>(optional)</small>
+                <input name="poster_url" type="url" maxlength="500" placeholder="https://…">
             </label>
             <label class="wide">
                 Safety information

@@ -17,7 +17,7 @@
     {% if not review_mode %}
         <section class="panel">
             <h2>Submit evidence</h2>
-            <p>Account status: <span class="tag">{{ me.review|title }}</span></p>
+            <p>Account status: <span class="tag status status-{{ me.review }}">{{ me.review|title }}</span></p>
             {% if me.review != 'approved' %}
                 <form
                     method="post"
@@ -34,9 +34,31 @@
                             required
                         >
                     </label>
+                    <div class="fields">
+                        <label>
+                            Organisation type <small>(optional)</small>
+                            <input name="organisation_type" maxlength="180" placeholder="Company, charity, community group…">
+                        </label>
+                        <label>
+                            Registration number <small>(optional)</small>
+                            <input name="registration_number" maxlength="180">
+                        </label>
+                        <label>
+                            Website <small>(optional)</small>
+                            <input name="website" maxlength="180" type="url" placeholder="https://…">
+                        </label>
+                        <label>
+                            Contact phone <small>(optional)</small>
+                            <input name="contact_phone" maxlength="180" type="tel">
+                        </label>
+                    </div>
                     <label>
                         Document description
                         <textarea name="note" maxlength="1000" required></textarea>
+                    </label>
+                    <label class="check-row">
+                        <input type="checkbox" name="declaration" value="yes" required>
+                        I confirm that this information is accurate and I am authorised to submit it.
                     </label>
                     <p>Use fictional documents. One pending submission per account.</p>
                     <button>Submit for review</button>
@@ -72,10 +94,17 @@
                                 {% endif %}
                                 {{ item.created_at|date }}
                                 <p>{{ item.note }}</p>
+                                {% if review_mode %}
+                                    <small>
+                                        {{ item.organisation_type or 'Organisation type not supplied' }}
+                                        {% if item.registration_number %} · Reg. {{ item.registration_number }}{% endif %}
+                                        {% if item.contact_phone %} · {{ item.contact_phone }}{% endif %}
+                                    </small>
+                                {% endif %}
                             </td>
                             <td>{{ item.original_name }}<br>{{ item.byte_count }} bytes</td>
                             <td>
-                                <span class="tag">{{ item.status|title }}</span>
+                                <span class="tag status status-{{ item.status }}">{{ item.status|title }}</span>
                                 {% if item.reason %}
                                     <p>{{ item.reason }}</p>
                                 {% endif %}

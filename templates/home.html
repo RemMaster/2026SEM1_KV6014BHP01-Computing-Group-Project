@@ -69,10 +69,14 @@
 
     <section class="section">
         <h2><span class="number">04</span> Available events</h2>
-        <p>{{ events|length }} results · Upcoming shifts · All times in UTC</p>
+        <p>{{ events|length }} results · Priority recruitment first, then nearest date · All times in UTC</p>
         <div class="cards">
             {% for event in events %}
-                <article class="panel">
+                <article class="panel {% if event.needs_people %}priority-event{% endif %}">
+                    {% if event.poster_url %}
+                        <img class="event-poster" src="{{ event.poster_url }}" alt="Promotional image for {{ event.title }}" width="640" height="360" loading="lazy">
+                    {% endif %}
+                    {% if event.needs_people %}<span class="tag priority-tag">Recruiting now · Priority</span>{% endif %}
                     <span class="tag">{{ event.format }}</span>
                     <h3>{{ event.title }}</h3>
                     <p>{{ event.category }}</p>

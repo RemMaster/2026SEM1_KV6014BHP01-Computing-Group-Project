@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <section class="panel auth">
+        <h1>Registration request submitted</h1>
+        <span class="tag">Pending staff review</span>
+        <p>Your contractor account has not been approved yet.</p>
+        <p>You may sign in to check your status and prepare drafts.</p>
+        <p>Only staff can approve your account. Publishing remains unavailable until approval.</p>
+        <a class="button" href="/login">Sign in to view status</a>
+    </section>
+{% endblock %}

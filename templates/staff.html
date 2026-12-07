@@ -38,9 +38,9 @@
                     <tr>
                         <td>{{ user.name }}</td>
                         <td>
-                            {{ user.role }} · {{ user.status }}
+                            {{ user.role }} · <span class="tag status status-{{ user.status }}">{{ user.status|title }}</span>
                             {% if user.role == 'contractor' %}
-                                · {{ user.review }}
+                                · <span class="tag status status-{{ user.review }}">{{ user.review|title }}</span>
                             {% endif %}
                         </td>
                         <td>
