@@ -21,19 +21,19 @@ class UploadProblem(Exception):
         self.message = message
 
 
-def read_form(headers, stream):
+def read_form(headers, stream, max_files=1):
     if headers.get("Transfer-Encoding"):
         raise UploadProblem(400, "Transfer encoding is not supported.")
     try:
         length = int(headers.get("Content-Length", "0"))
     except ValueError:
         raise UploadProblem(400, "Invalid content length.")
-    if length < 0 or length > MAX_REQUEST_BYTES:
+    if length < 0 or length > max_files * MAX_FILE_BYTES + 65536:
         raise UploadProblem(413, "The request exceeds the upload size limit.")
     content_type = headers.get_content_type()
     if content_type not in {"application/x-www-form-urlencoded", "multipart/form-data"}:
         raise UploadProblem(415, "Use a standard form or a file upload form.")
-    if content_type == "application/x-www-form-urlencoded" and length > 32768:
+    if content_type == "application/x-www-form-urlencoded" and length > 131072:
         raise UploadProblem(413, "The form is too large.")
     body = stream.read(length)
     if len(body) != length:
@@ -66,11 +66,13 @@ def read_form(headers, stream):
         payload = part.get_payload(decode=True) or b""
         filename = part.get_filename()
         if filename is not None:
-            if len(files) >= 1:
-                raise UploadProblem(400, "Upload one attachment per submission.")
+            if not filename and not payload:
+                continue
+            if len(files) >= max_files:
+                raise UploadProblem(400, "Too many file attachments for this form.")
             files[name] = {"filename": filename, "type": part.get_content_type(), "data": payload}
         else:
-            if len(payload) > 10000:
+            if len(payload) > 24576:
                 raise UploadProblem(400, "A form field is too long.")
             fields[name] = payload.decode("utf8")
     return fields, files
