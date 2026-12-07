@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <section class="auth panel">
+        {% if register %}
+            <h1>Create an account</h1>
+            <p>Join as a volunteer or contractor. Staff accounts cannot be created here.</p>
+        {% else %}
+            <h1>Sign in</h1>
+            <p>Sign in with your registered account.</p>
+        {% endif %}
+
+        <form method="post">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+
+            {% if register %}
+                <label>
+                    Display name
+                    <input name="name" maxlength="80" autocomplete="nickname" required>
+                </label>
+                <label>
+                    Account type
+                    <select name="role">
+                        <option value="volunteer">Volunteer</option>
+                        <option value="contractor">Contractor</option>
+                    </select>
+                </label>
+            {% endif %}
+
+            <label>
+                Email
+                <input
+                    name="email"
+                    type="email"
+                    maxlength="254"
+                    autocomplete="username"
+                    required
+                >
+            </label>
+            <label>
+                Password
+                <input
+                    name="password"
+                    type="password"
+                    maxlength="128"
+                    {% if register %}
+                        minlength="12"
+                        autocomplete="new-password"
+                    {% else %}
+                        autocomplete="current-password"
+                    {% endif %}
+                    required
+                >
+            </label>
+
+            {% if register %}
+                <p>
+                    Use 12–128 characters with uppercase, lowercase, a number and a symbol.
+                    Email verification and password reset are not available.
+                </p>
+                <button>Register account</button>
+            {% else %}
+                <button>Sign in</button>
+            {% endif %}
+        </form>
+
+        {% if register %}
+            <p><a href="/login">Already registered? Sign in</a></p>
+        {% else %}
+            <p><a href="/register">Create an account</a></p>
+        {% endif %}
+
+        <p class="notice">
+            Fictional accounts: Tim, Jerry, Alex and Sam.
+            Random passwords are generated in instance/DEMO-ACCOUNTS.txt on first launch.
+            This private file is not served by the website.
+        </p>
+    </section>
+{% endblock %}

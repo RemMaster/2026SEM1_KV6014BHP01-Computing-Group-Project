@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <h1>Help &amp; safety</h1>
+    <section class="panel">
+        <h2>Accounts</h2>
+        <p>
+            Register as a volunteer or contractor. Staff accounts are created locally.
+            Use fictional information for demonstrations.
+        </p>
+
+        <h2>Contractor verification</h2>
+        <ol>
+            <li>Sign in as a contractor and open Verification.</li>
+            <li>Submit one PDF, PNG or JPEG file with a description.</li>
+            <li>Assigned staff download the evidence and record a decision reason.</li>
+            <li>
+                Approved contractors may publish future event drafts.
+                Rejected contractors may submit a new document.
+            </li>
+        </ol>
+        <p>
+            Files are stored privately and downloaded as attachments.
+            A contractor can access their own submissions; only assigned staff can review them.
+            File checks are not a malware scan.
+        </p>
+
+        <h2>Applications and attendance</h2>
+        <p>
+            Volunteers apply to individual shifts. Contractors accept, reject or waitlist
+            applicants. Confirm attendance only after a shift ends. Reversals require a reason.
+        </p>
+
+        <h2>Reputation</h2>
+        <p>
+            Major is granted at volunteer registration and provisionally global.
+            Senior requires ten distinct confirmed events of the same category within
+            twelve calendar months. Reversing attendance recalculates the count.
+        </p>
+
+        <h2>Scope</h2>
+        <p>
+            Incident reports, risk queues, event cancellation and full event editing
+            are not available. This application processes no payments or donations.
+        </p>
+
+        <h2>Local operation</h2>
+        <p>
+            The application listens on localhost. HTTP does not encrypt traffic.
+            Optional TLS requires a certificate and key. Production hosting, malware scanning,
+            retention controls, email verification, notifications and backups need
+            additional implementation.
+        </p>
+    </section>
+{% endblock %}

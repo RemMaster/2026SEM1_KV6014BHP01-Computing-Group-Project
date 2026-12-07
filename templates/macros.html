@@ -1,0 +1,27 @@
+{% macro post(url, label, style='secondary') %}
+    <form method="post" action="{{ url }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="{{ style }}">{{ label }}</button>
+    </form>
+{% endmacro %}
+
+{% macro shift_fields() %}
+    <div class="fields">
+        <label>
+            Role name
+            <input name="shift_role" maxlength="100" required>
+        </label>
+        <label>
+            Capacity
+            <input type="number" name="capacity" min="1" max="500" value="2" required>
+        </label>
+        <label>
+            Start (UTC)
+            <input name="starts" type="datetime-local" required>
+        </label>
+        <label>
+            End (UTC)
+            <input name="ends" type="datetime-local" required>
+        </label>
+    </div>
+{% endmacro %}

@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import post with context %}
+
+{% block body %}
+    <small>VOLUNTEER / MY PROFILE</small>
+    <h1>Welcome back, {{ me.name }}</h1>
+    <p>Your experience, applications and shifts in one place.</p>
+
+    <section class="panel">
+        <h2><span class="number">01</span> Profile summary</h2>
+        <h3>{{ me.name }}</h3>
+        <p>{{ me.email }}</p>
+        <span class="tag">Major · granted at registration</span>
+        <p>Major is provisionally global; category scope requires a policy decision.</p>
+    </section>
+
+    <section id="reputation" class="panel section">
+        <h2><span class="number">02</span> Your category reputation</h2>
+        <p>
+            Senior requires 10 distinct confirmed completed events in the same category
+            within the preceding 12 calendar months.
+        </p>
+        {% for count in counts %}
+            {% set status = 'Senior' if count.n >= 10 else 'In progress' %}
+            <div class="row">
+                <strong>{{ count.category }}</strong>
+                <span class="tag">{{ count.n }} / 10 verified completions · {{ status }}</span>
+            </div>
+        {% else %}
+            <p>No verified completions yet.</p>
+        {% endfor %}
+    </section>
+
+    <section id="applications" class="panel section">
+        <h2><span class="number">03</span> Applications &amp; completion history</h2>
+        <div class="table-wrap">
+            <table>
+                <tr>
+                    <th>Event / selected shift</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                    <th>Manage</th>
+                </tr>
+                {% for application in applications %}
+                    <tr>
+                        <td>
+                            {{ application.title }}<br>
+                            <small>{{ application.role }}</small>
+                        </td>
+                        <td>{{ application.starts|date }}</td>
+                        <td>
+                            <span class="tag">
+                                {% if application.confirmed_at %}
+                                    Completed · confirmed
+                                {% else %}
+                                    {{ application.status|title }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if not application.confirmed_at %}
+                                {% if application.status in ['pending', 'accepted', 'waitlisted'] %}
+                                    {% set url = '/applications/' ~ application.id ~ '/withdraw' %}
+                                    {{ post(url, 'Withdraw') }}
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4">
+                            No applications yet. <a href="/">Find events</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <section class="panel auth">
+        <h1>{{ code }}</h1>
+        <p>{{ message }}</p>
+        <a class="button secondary" href="/">Find events</a>
+        <a class="button" href="/login">Sign in</a>
+    </section>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import post with context %}
+
+{% block body %}
+    <a href="/">← Find events</a>
+    <h1>{{ event.title }}</h1>
+    <p>{{ event.category }} · {{ event.format }} · {{ event.location }}</p>
+
+    <section class="panel">
+        <h2>Safety information</h2>
+        <p>{{ event.safety }}</p>
+    </section>
+
+    <section class="panel section">
+        <h2>Roles &amp; shifts</h2>
+        <div class="table-wrap">
+            <table>
+                <tr>
+                    <th>Role</th>
+                    <th>Shift time</th>
+                    <th>Places</th>
+                    <th>Action</th>
+                </tr>
+                {% for shift in shifts %}
+                    <tr>
+                        <td>{{ shift.role }}</td>
+                        <td>{{ shift.starts|date }}<br>to {{ shift.ends|date }}</td>
+                        <td>{{ shift.filled }} / {{ shift.capacity }} accepted</td>
+                        <td>
+                            {% if shift.starts <= now %}
+                                Closed
+                            {% elif me and me.role == 'volunteer' %}
+                                {{ post('/shifts/' ~ shift.id ~ '/apply', 'Apply', '') }}
+                            {% elif not me %}
+                                <a class="button" href="/login">Sign in to apply</a>
+                            {% else %}
+                                Volunteer account required
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </section>
+{% endblock %}

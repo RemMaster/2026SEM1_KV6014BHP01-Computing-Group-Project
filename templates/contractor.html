@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import post, shift_fields with context %}
+
+{% block body %}
+    <div class="heading">
+        <div>
+            <small>CONTRACTOR WORKSPACE</small>
+            <h1>Your events, at a glance</h1>
+            <p>Review applications, fill shifts and prepare your next event.</p>
+        </div>
+        <a class="button" href="/events/new">+ Create event</a>
+    </div>
+
+    <section class="notice">
+        Contractor verification: {{ me.review|title }}.
+        <a href="/contractor/evidence">Manage organisation evidence →</a>
+    </section>
+
+    <section class="panel">
+        <h2><span class="number">01</span> From draft to published</h2>
+        <div class="cards">
+            <div>
+                <h3>1 · Event details</h3>
+                <p>Set category, format, location and safety information.</p>
+            </div>
+            <div>
+                <h3>2 · Roles &amp; shifts</h3>
+                <p>Add duties, UTC times and capacity to your draft.</p>
+            </div>
+            <div>
+                <h3>3 · Review &amp; publish</h3>
+                <p>Only an approved contractor can publish.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel section">
+        <h2><span class="number">02</span> My events</h2>
+        <div class="table-wrap">
+            <table>
+                <tr>
+                    <th>Event</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                {% for event in events %}
+                    <tr>
+                        <td>{{ event.title }}<br><small>{{ event.category }}</small></td>
+                        <td>{{ event.status|title }}</td>
+                        <td>
+                            {% if event.status == 'draft' %}
+                                {{ post('/events/' ~ event.id ~ '/publish', 'Publish', '') }}
+                                <details>
+                                    <summary>Add another role / shift</summary>
+                                    <form method="post" action="/events/{{ event.id }}/shifts">
+                                        <input type="hidden" name="csrf" value="{{ csrf }}">
+                                        {{ shift_fields() }}
+                                        <button>Add shift</button>
+                                    </form>
+                                </details>
+                            {% else %}
+                                <a href="/events/{{ event.id }}">View event →</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </section>
+
+    <section class="panel section" id="applications">
+        <h2><span class="number">03</span> Applicant review &amp; attendance</h2>
+        <div class="table-wrap">
+            <table>
+                <tr>
+                    <th>Applicant / event</th>
+                    <th>Shift</th>
+                    <th>Status</th>
+                    <th>Review actions</th>
+                </tr>
+                {% for application in applications %}
+                    {% set url = '/applications/' ~ application.id %}
+                    <tr>
+                        <td>
+                            <strong>{{ application.name }}</strong><br>
+                            {{ application.title }}
+                        </td>
+                        <td>
+                            {{ application.role }}<br>
+                            <small>{{ application.starts|date }}</small>
+                        </td>
+                        <td>
+                            <span class="tag">
+                                {% if application.confirmed_at %}
+                                    Completed · confirmed
+                                {% else %}
+                                    {{ application.status|title }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="actions">
+                                {% set waiting_states = ['pending', 'waitlisted'] %}
+                                {% set pending = application.status in waiting_states %}
+                                {% set accepted = application.status == 'accepted' %}
+                                {% set unconfirmed = accepted and not application.confirmed_at %}
+                                {% if pending and application.starts > now %}
+                                    {{ post(url ~ '/accepted', 'Accept', '') }}
+                                    {{ post(url ~ '/rejected', 'Reject') }}
+                                    {{ post(url ~ '/waitlisted', 'Waitlist') }}
+                                {% elif unconfirmed and application.ends <= now %}
+                                    {{ post(url ~ '/confirm', 'Confirm attendance', '') }}
+                                {% elif application.confirmed_at %}
+                                    <details>
+                                        <summary>Reverse attendance</summary>
+                                        <form method="post" action="{{ url }}/reverse">
+                                            <input
+                                                type="hidden"
+                                                name="csrf"
+                                                value="{{ csrf }}"
+                                            >
+                                            <label>
+                                                Reason
+                                                <input name="reason" maxlength="500" required>
+                                            </label>
+                                            <button class="danger">Confirm reversal</button>
+                                        </form>
+                                    </details>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4">No applicants yet.</td>
+                    </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </section>
+{% endblock %}
