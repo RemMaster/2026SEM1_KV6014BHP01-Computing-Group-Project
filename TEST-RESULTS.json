@@ -3,7 +3,7 @@
   "suites": [
     {
       "name": "tests.py",
-      "passed": 56,
+      "passed": 59,
       "failed": 0,
       "tests": [
         {
@@ -407,9 +407,20 @@
           "status": "passed"
         }
       ]
+    },
+    {
+      "name": "tests_new_features.py",
+      "passed": 17,
+      "failed": 0,
+      "tests": [
+        {
+          "test": "contractor_fields_event_approval_scheduling_priority_statuses_and_image",
+          "status": "passed"
+        }
+      ]
     }
   ],
-  "total_passed": 98,
+  "total_passed": 118,
   "total_failed": 0,
   "not_tested": [
     "Browser E2E",
