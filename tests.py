@@ -268,7 +268,7 @@ def run():
             )
             check(
                 'cross_contractor_event_publish_denied',
-                lambda: equal(other.post('/events/1/publish')[0], 403)
+                lambda: equal(other.post('/events/1/submit')[0], 403)
             )
             import datetime as dt
             start = (
@@ -295,7 +295,7 @@ def run():
             eid = db.execute('SELECT max(id) FROM events').fetchone()[0]
             check(
                 'pending_contractor_cannot_publish',
-                lambda: equal(other.post(f'/events/{eid}/publish')[0], 403)
+                lambda: equal(other.post(f'/events/{eid}/submit')[0], 403)
             )
             check(
                 'draft_additional_shift',
@@ -313,11 +313,25 @@ def run():
             )
             approved_eid = db.execute('SELECT max(id) FROM events').fetchone()[0]
             check(
-                'approved_contractor_can_publish',
-                lambda: equal(jerry.post(f'/events/{approved_eid}/publish')[0], 303)
+                'approved_contractor_can_submit_event',
+                lambda: equal(jerry.post(f'/events/{approved_eid}/submit')[0], 303)
             )
             check(
-                'published_event_detail_renders',
+                'submitted_event_not_public_before_staff_approval',
+                lambda: equal(guest.get(f'/events/{approved_eid}')[0], 404)
+            )
+            alex_event = Client(server.server_port)
+            alex_event.login('alex@example.test')
+            check(
+                'staff_event_approval_queue',
+                lambda: equal(alex_event.get('/staff/events')[0], 200)
+            )
+            check(
+                'staff_approves_submitted_event',
+                lambda: equal(alex_event.post(f'/staff/events/{approved_eid}/approve', reason='Event details and schedule reviewed.')[0], 303)
+            )
+            check(
+                'approved_event_detail_renders',
                 lambda: equal(guest.get(f'/events/{approved_eid}')[0], 200)
             )
             check('editor_template_renders', lambda: equal(jerry.get('/events/new')[0], 200))
