@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from database import BASE, CATEGORIES, connect, log
+from demo_events import DEMO_EVENTS
 from security import HASHER, DUMMY, digest, valid_email, valid_password, verify
 from uploads import UploadProblem, read_form
 from event_rules import release_at, is_public
@@ -22,6 +23,11 @@ ENV.filters['date']=lambda value: dt.datetime.fromtimestamp(value,dt.timezone.ut
 ENV.filters['datetime_local']=lambda value: dt.datetime.fromtimestamp(value,dt.timezone.utc).strftime('%Y-%m-%dT%H:%M') if value else ''
 IDLE=1800
 ABSOLUTE=28800
+STATIC_FILES = {
+    '/static/styles.css': ('styles.css', 'text/css; charset=utf-8'),
+    '/static/contractor-events.webp': ('contractor-events.webp', 'image/webp'),
+    **{event.poster_url: (event.poster_url.removeprefix('/static/'), 'image/webp') for event in DEMO_EVENTS},
+}
 class Problem(Exception):
     def __init__(self,code,message): self.code,self.message=code,message
 
@@ -42,8 +48,7 @@ class CoreHandler(BaseHTTPRequestHandler):
             self.path_only=urlsplit(self.path).path
             self.query=parse_qs(urlsplit(self.path).query,max_num_fields=30)
             if not write and self.path_only.startswith('/static/'):
-                static_files={'/static/styles.css':('styles.css','text/css; charset=utf-8'),'/static/contractor-events.webp':('contractor-events.webp','image/webp')}
-                item=static_files.get(self.path_only)
+                item=STATIC_FILES.get(self.path_only)
                 if not item: raise Problem(404,'Not found.')
                 return self.respond(200,(BASE/'static'/item[0]).read_bytes(),item[1])
             self.load_session();self.form={}
@@ -209,9 +214,11 @@ class CoreHandler(BaseHTTPRequestHandler):
         if p=='/events':
             me=self.need('contractor');values=[f.get(k,'').strip() for k in ['title','category','format','location','safety']]
             if any(not v or len(v)>500 for v in values) or values[1] not in CATEGORIES: raise Problem(400,'Fill all event fields using a listed category (maximum 500 characters per field).')
+            description=f.get('description','').strip()
+            if len(description)>500: raise Problem(400,'Event description must be at most 500 characters.')
             now=time.time(); publish_at=self.optional_time(f.get('publish_at',''),now); details_at=self.optional_time(f.get('details_at',''),publish_at); poster_url=f.get('poster_url','').strip();
             if len(poster_url)>500 or (poster_url and not poster_url.startswith(('https://','http://'))): raise Problem(400,'Poster URL must be an http or https address of at most 500 characters.')
-            eid=self.db.execute("INSERT INTO events(owner_id,title,category,format,location,safety,status,created_at,publish_at,details_at,poster_url) VALUES(?,?,?,?,?,?,'draft',?,?,?,?)",(me['id'],*values,now,publish_at,details_at,poster_url)).lastrowid
+            eid=self.db.execute("INSERT INTO events(owner_id,title,category,format,location,safety,description,status,created_at,publish_at,details_at,poster_url) VALUES(?,?,?,?,?,?,?,'draft',?,?,?,?)",(me['id'],*values,description,now,publish_at,details_at,poster_url)).lastrowid
             self.add_shift(eid,f);save_images(self,eid);log(self.db,me['id'],'event_drafted',eid);return '/dashboard'
         match=re.fullmatch(r'/events/(\d+)/(submit|shifts)',p)
         if match:
