@@ -12,9 +12,14 @@
     </div>
 
     <section class="notice">
-        Contractor verification: {{ me.review|title }}.
+        Contractor verification: <span class="tag status status-{{ me.review }}">{{ me.review|title }}</span>.
         <a href="/contractor/evidence">Manage organisation evidence →</a>
     </section>
+
+    <figure class="contractor-showcase">
+        <img src="/static/contractor-events.webp" alt="Volunteers preparing an arts festival, charity run and community workshop" width="1200" height="800">
+        <figcaption>Plan, promote and staff every kind of local event.</figcaption>
+    </figure>
 
     <section class="panel">
         <h2><span class="number">01</span> From draft to published</h2>
@@ -29,7 +34,7 @@
             </div>
             <div>
                 <h3>3 · Review &amp; publish</h3>
-                <p>Only an approved contractor can publish.</p>
+                <p>Verified contractors submit events for staff approval before publication.</p>
             </div>
         </div>
     </section>
@@ -46,10 +51,13 @@
                 {% for event in events %}
                     <tr>
                         <td>{{ event.title }}<br><small>{{ event.category }}</small></td>
-                        <td>{{ event.status|title }}</td>
                         <td>
-                            {% if event.status == 'draft' %}
-                                {{ post('/events/' ~ event.id ~ '/publish', 'Publish', '') }}
+                            <span class="tag status status-{{ event.status }}">{{ event.status|title }}</span>
+                            {% if event.review_reason %}<br><small>{{ event.review_reason }}</small>{% endif %}
+                        </td>
+                        <td>
+                            {% if event.status in ['draft', 'rejected'] %}
+                                {{ post('/events/' ~ event.id ~ '/submit', 'Resubmit for approval' if event.status == 'rejected' else 'Submit for approval', '') }}
                                 <details>
                                     <summary>Add another role / shift</summary>
                                     <form method="post" action="/events/{{ event.id }}/shifts">
@@ -58,8 +66,12 @@
                                         <button>Add shift</button>
                                     </form>
                                 </details>
-                            {% else %}
+                            {% elif event.status == 'published' %}
                                 <a href="/events/{{ event.id }}">View event →</a>
+                            {% elif event.status == 'pending' %}
+                                Awaiting staff approval
+                            {% else %}
+                                No public action available
                             {% endif %}
                         </td>
                     </tr>
@@ -90,7 +102,7 @@
                             <small>{{ application.starts|date }}</small>
                         </td>
                         <td>
-                            <span class="tag">
+                            <span class="tag status {% if application.confirmed_at %}status-completed{% else %}status-{{ application.status }}{% endif %}">
                                 {% if application.confirmed_at %}
                                     Completed · confirmed
                                 {% else %}

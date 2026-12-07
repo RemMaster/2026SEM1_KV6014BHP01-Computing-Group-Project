@@ -5,6 +5,9 @@
     <a href="/">← Find events</a>
     <h1>{{ event.title }}</h1>
     <p>{{ event.category }} · {{ event.format }} · {{ event.location }}</p>
+    {% if event.poster_url %}
+        <img class="event-hero-image" src="{{ event.poster_url }}" alt="Promotional image for {{ event.title }}" width="960" height="540">
+    {% endif %}
 
     <section class="panel">
         <h2>Safety information</h2>

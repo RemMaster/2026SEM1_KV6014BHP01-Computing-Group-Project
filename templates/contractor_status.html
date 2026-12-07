@@ -1,0 +1,25 @@
+{% extends 'contractor.html' %}
+
+{% block body %}
+    <section class="panel">
+        <h2>Contractor account status</h2>
+        <span class="tag status status-{{ me.review }}">{{ me.review|title }}</span>
+        {% if me.review == 'pending' %}
+            <p>Your registration is waiting for a staff decision. You cannot publish events.</p>
+            {% if evidence_enabled %}
+                <p>Submit organisation evidence to let your assigned staff reviewer decide.</p>
+                <a class="button secondary" href="/contractor/evidence">Manage verification</a>
+            {% else %}
+                <p>Staff will record an account approval or rejection after manual review.</p>
+            {% endif %}
+        {% elif me.review == 'rejected' %}
+            <p>Your registration was rejected. Publishing is not permitted.</p>
+            {% if evidence_enabled %}
+                <a class="button secondary" href="/contractor/evidence">Review and resubmit</a>
+            {% endif %}
+        {% elif me.review == 'approved' %}
+            <p>Staff approval is complete. You may publish eligible event drafts.</p>
+        {% endif %}
+    </section>
+    {{ super() }}
+{% endblock %}

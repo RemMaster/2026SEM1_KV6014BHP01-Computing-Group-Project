@@ -489,3 +489,25 @@ textarea {
 td form {
     margin-top: 12px;
 }
+
+/* Semantic statuses and new workflow fields; existing layout remains unchanged. */
+.status { font-weight: 650; border: 1px solid transparent; }
+.status-pending, .status-draft, .status-waitlisted { background:#eceeeb; color:#626660; border-color:#d7d9d5; }
+.status-approved, .status-published, .status-accepted, .status-active { background:#e4efe6; color:#2f6b3d; border-color:#bdd7c3; }
+.status-rejected, .status-banned, .status-cancelled { background:#f2e4e2; color:#87453f; border-color:#dfbfba; }
+.status-withdrawn { background:#eee9e2; color:#745d45; border-color:#d8ccbd; }
+.status-completed { background:#e5edf2; color:#365f77; border-color:#c1d2dd; }
+.contractor-fields { border:1px solid #d9dad7; padding:16px; margin:18px 0; border-radius:4px; }
+.contractor-fields legend { font-size:12px; font-weight:650; padding:0 6px; }
+.account-form:has(select[name="role"] option[value="volunteer"]:checked) .contractor-fields { display:none; }
+.check-row { display:flex; gap:10px; align-items:flex-start; margin:18px 0; font-weight:400; }
+.check-row input { width:auto; margin:4px 0 0; }
+.event-poster, .event-hero-image { width:100%; object-fit:cover; border-radius:4px; border:1px solid #d9dad7; background:#efefed; }
+.event-poster { aspect-ratio:16/9; margin-bottom:14px; }
+.event-hero-image { max-height:440px; margin:18px 0; }
+.priority-event { box-shadow:0 3px 12px rgba(48,49,48,.09); }
+.priority-tag { background:#f1ead8; color:#735b20; border-color:#d9c58c; margin-bottom:8px; }
+
+.contractor-showcase { position:relative; margin:22px 0; overflow:hidden; border-radius:6px; border:1px solid #d9dad7; background:#fff; }
+.contractor-showcase img { width:100%; max-height:280px; object-fit:cover; }
+.contractor-showcase figcaption { position:absolute; left:18px; bottom:16px; margin:0; padding:7px 10px; background:rgba(255,255,255,.92); color:#303130; border-radius:3px; font-size:12px; font-weight:650; }

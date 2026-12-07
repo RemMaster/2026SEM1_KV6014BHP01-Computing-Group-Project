@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block body %}
+    <div class="heading">
+        <div><small>STAFF / EVENTS</small><h1>Event approvals</h1><p>Review submitted events before their scheduled publication time.</p></div>
+    </div>
+    <section class="panel">
+        <div class="table-wrap">
+            <table>
+                <tr><th>Event</th><th>Schedule</th><th>Status</th><th>Decision</th></tr>
+                {% for event in events %}
+                    <tr>
+                        <td><strong>{{ event.title }}</strong><br><small>{{ event.owner_name }} · {{ event.category }} · {{ event.location }}</small><p>{{ event.safety }}</p></td>
+                        <td>Listing: {{ event.publish_at|date }}<br>Details: {{ event.details_at|date }}<br><small>First shift: {{ event.first_shift|date if event.first_shift else 'Not set' }}</small></td>
+                        <td><span class="tag status status-{{ event.status }}">{{ event.status|title }}</span>{% if event.review_reason %}<p>{{ event.review_reason }}</p>{% endif %}</td>
+                        <td>
+                            {% if event.status == 'pending' %}
+                                <form method="post" action="/staff/events/{{ event.id }}/approve">
+                                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                                    <label>Decision reason<input name="reason" maxlength="500" required></label>
+                                    <button>Approve event</button>
+                                    <button class="secondary" formaction="/staff/events/{{ event.id }}/reject">Reject event</button>
+                                </form>
+                            {% else %}Reviewed{% endif %}
+                        </td>
+                    </tr>
+                {% else %}<tr><td colspan="4">No event submissions available.</td></tr>{% endfor %}
+            </table>
+        </div>
+    </section>
+{% endblock %}

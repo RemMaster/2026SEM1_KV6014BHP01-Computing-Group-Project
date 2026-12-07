@@ -49,7 +49,7 @@
                         </td>
                         <td>{{ application.starts|date }}</td>
                         <td>
-                            <span class="tag">
+                            <span class="tag status {% if application.confirmed_at %}status-completed{% else %}status-{{ application.status }}{% endif %}">
                                 {% if application.confirmed_at %}
                                     Completed · confirmed
                                 {% else %}

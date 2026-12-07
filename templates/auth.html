@@ -10,7 +10,7 @@
             <p>Sign in with your registered account.</p>
         {% endif %}
 
-        <form method="post">
+        <form method="post" class="account-form">
             <input type="hidden" name="csrf" value="{{ csrf }}">
 
             {% if register %}
@@ -25,6 +25,22 @@
                         <option value="contractor">Contractor</option>
                     </select>
                 </label>
+                <fieldset class="contractor-fields">
+                    <legend>Contractor details</legend>
+                    <p>Required only when registering as a contractor.</p>
+                    <label>
+                        Organisation name
+                        <input name="organisation_name" maxlength="180" autocomplete="organization">
+                    </label>
+                    <label>
+                        Company address
+                        <input name="company_address" maxlength="180" autocomplete="street-address">
+                    </label>
+                    <label>
+                        Contact phone
+                        <input name="contact_phone" maxlength="180" type="tel" autocomplete="tel">
+                    </label>
+                </fieldset>
             {% endif %}
 
             <label>

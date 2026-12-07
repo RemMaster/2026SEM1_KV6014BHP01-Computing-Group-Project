@@ -1,0 +1,83 @@
+{% extends 'staff.html' %}
+
+{% block body %}
+    <section class="panel" id="contractor-registrations">
+        <h2>Contractor registration requests</h2>
+        <p>{{ pending }} pending registration requests.</p>
+        {% if evidence_enabled %}
+            <p>
+                Every new contractor appears here immediately. Approval still requires
+                pending evidence and the assigned reviewer.
+            </p>
+        {% else %}
+            <p>Manual account review: record your decision and a reason for the audit log.</p>
+        {% endif %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Contractor</th>
+                        <th>Submitted</th>
+                        <th>Status</th>
+                        <th>Review</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for contractor in contractors %}
+                        <tr>
+                            <td>
+                                <strong>{{ contractor.name }}</strong><br>
+                                {{ contractor.email }}
+                            </td>
+                            <td>{{ contractor.created_at|date }}</td>
+                            <td>
+                                <span class="tag status status-{{ contractor.review }}">{{ contractor.review|title }}</span>
+                                {% if contractor.status == 'banned' %}
+                                    <span class="tag">Banned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if contractor.can_decide %}
+                                    {% if contractor.evidence %}
+                                        <a href="/evidence/{{ contractor.evidence.id }}/download">
+                                            Download assigned evidence
+                                        </a>
+                                    {% endif %}
+                                    <form
+                                        method="post"
+                                        action="/staff/contractors/{{ contractor.id }}/review"
+                                    >
+                                        <input type="hidden" name="csrf" value="{{ csrf }}">
+                                        <label>
+                                            Decision reason
+                                            <input name="reason" maxlength="500" required>
+                                        </label>
+                                        <button name="decision" value="approve">Approve</button>
+                                        <button
+                                            name="decision"
+                                            value="reject"
+                                            class="secondary"
+                                        >Reject</button>
+                                    </form>
+                                {% elif contractor.review == 'pending' and evidence_enabled %}
+                                    {% if contractor.evidence %}
+                                        Assigned to another staff reviewer.
+                                    {% else %}
+                                        Awaiting organisation evidence.
+                                    {% endif %}
+                                {% else %}
+                                    No pending decision.
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="4">No contractor registrations.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {{ super() }}
+{% endblock %}
