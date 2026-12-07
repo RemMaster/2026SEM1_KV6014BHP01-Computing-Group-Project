@@ -71,8 +71,17 @@ def evidence_post(handler):
         ).fetchone():
             raise UploadProblem(409, "A submission is already awaiting review.")
         note = handler.form.get("note", "").strip()
+        organisation_type = handler.form.get("organisation_type", "").strip()
+        registration_number = handler.form.get("registration_number", "").strip()
+        website = handler.form.get("website", "").strip()
+        contact_phone = handler.form.get("contact_phone", "").strip()
+        declaration = handler.form.get("declaration", "") == "yes"
         if not note or len(note) > 1000:
             raise UploadProblem(400, "Enter an evidence description of 1 to 1000 characters.")
+        if any(len(value) > 180 for value in [organisation_type, registration_number, website, contact_phone]):
+            raise UploadProblem(400, "Optional organisation details must not exceed 180 characters.")
+        if not declaration:
+            raise UploadProblem(400, "Confirm that the submitted information is accurate and authorised.")
         reviewer = handler.db.execute(
             "SELECT id FROM users WHERE role = 'staff' AND status = 'active' ORDER BY id LIMIT 1"
         ).fetchone()
@@ -83,9 +92,9 @@ def evidence_post(handler):
         handler.pending_uploads.append(path)
         result = handler.db.execute(
             "INSERT INTO contractor_evidence "
-            "(owner_id, reviewer_id, original_name, storage_key, media_type, byte_count, sha256, note, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (user["id"], reviewer["id"], name, key, item["type"], len(item["data"]), checksum, note, time.time()),
+            "(owner_id, reviewer_id, original_name, storage_key, media_type, byte_count, sha256, note, created_at, organisation_type, registration_number, website, contact_phone, declaration) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (user["id"], reviewer["id"], name, key, item["type"], len(item["data"]), checksum, note, time.time(), organisation_type, registration_number, website, contact_phone, int(declaration)),
         )
         handler.db.execute("UPDATE users SET review = 'pending' WHERE id = ?", (user["id"],))
         log(handler.db, user["id"], "evidence_submitted", result.lastrowid)
