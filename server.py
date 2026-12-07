@@ -16,12 +16,13 @@ from evidence_routes import evidence_page, evidence_post, evidence_download
 
 ENV=Environment(loader=FileSystemLoader(BASE/'templates'),autoescape=select_autoescape(['html']))
 ENV.filters['date']=lambda value: dt.datetime.fromtimestamp(value,dt.timezone.utc).strftime('%d %b %Y %H:%M UTC')
+ENV.filters['datetime_local']=lambda value: dt.datetime.fromtimestamp(value,dt.timezone.utc).strftime('%Y-%m-%dT%H:%M') if value else ''
 IDLE=1800
 ABSOLUTE=28800
 class Problem(Exception):
     def __init__(self,code,message): self.code,self.message=code,message
 
-class Handler(BaseHTTPRequestHandler):
+class CoreHandler(BaseHTTPRequestHandler):
     server_version='EventcrewLocal/1.0'
     def log_message(self,*args): pass
     def do_GET(self): self.run_request(False)
@@ -37,8 +38,10 @@ class Handler(BaseHTTPRequestHandler):
             self.path_only=urlsplit(self.path).path
             self.query=parse_qs(urlsplit(self.path).query,max_num_fields=30)
             if not write and self.path_only.startswith('/static/'):
-                if self.path_only!='/static/styles.css': raise Problem(404,'Not found.')
-                return self.respond(200,(BASE/'static/styles.css').read_bytes(),'text/css; charset=utf-8')
+                static_files={'/static/styles.css':('styles.css','text/css; charset=utf-8'),'/static/contractor-events.webp':('contractor-events.webp','image/webp')}
+                item=static_files.get(self.path_only)
+                if not item: raise Problem(404,'Not found.')
+                return self.respond(200,(BASE/'static'/item[0]).read_bytes(),item[1])
             self.load_session();self.form={}
             if write:
                 self.form, self.files = read_form(self.headers, self.rfile)
@@ -123,16 +126,17 @@ class Handler(BaseHTTPRequestHandler):
     def shift_rows(self,eid):
         return self.db.execute("SELECT s.*,(SELECT count(*) FROM applications a WHERE a.shift_id=s.id AND a.status='accepted') filled FROM shifts s WHERE event_id=? ORDER BY starts",(eid,)).fetchall()
     def upcoming(self):
-        sql="SELECT e.* FROM events e JOIN users u ON u.id=e.owner_id WHERE e.status='published' AND u.status='active' AND u.review='approved' AND EXISTS(SELECT 1 FROM shifts s WHERE s.event_id=e.id AND s.starts>?)";args=[time.time()]
+        now = time.time()
+        sql="SELECT e.* FROM events e JOIN users u ON u.id=e.owner_id WHERE e.status='published' AND e.publish_at<=? AND u.status='active' AND u.review='approved' AND EXISTS(SELECT 1 FROM shifts s WHERE s.event_id=e.id AND s.starts>?)";args=[now,now]
         for field,key in [('e.category','category'),('e.format','format')]:
             value=self.query.get(key,[''])[0]
             if value: sql+=' AND '+field+'=?';args.append(value)
         for key in ['q','location']:
             value=self.query.get(key,[''])[0].strip()
             if value: sql+=' AND '+('e.title' if key=='q' else 'e.location')+' LIKE ?';args.append('%'+value+'%')
-        sql+=' ORDER BY (SELECT min(starts) FROM shifts s WHERE s.event_id=e.id)';result=[]
+        sql+=" ORDER BY CASE WHEN EXISTS(SELECT 1 FROM shifts s WHERE s.event_id=e.id AND s.starts>? AND (SELECT count(*) FROM applications a WHERE a.shift_id=s.id AND a.status='accepted') < s.capacity) THEN 0 ELSE 1 END, (SELECT min(starts) FROM shifts s WHERE s.event_id=e.id)";args.append(now);result=[]
         for e in self.db.execute(sql,args):
-            record=dict(e);record['shifts']=self.shift_rows(e['id']);result.append(record)
+            record=dict(e);record['shifts']=self.shift_rows(e['id']);record['needs_people']=any(row['starts']>now and row['filled']<row['capacity'] for row in record['shifts']);result.append(record)
         return result
     def get(self):
         p=self.path_only
@@ -156,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
             return 'staff.html',{'users':self.db.execute('SELECT id,name,role,status,review FROM users').fetchall(),'audit':self.db.execute('SELECT a.*,u.name FROM audit a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 100').fetchall(),'pending':self.db.execute("SELECT count(*) FROM users WHERE role='contractor' AND review='pending'").fetchone()[0]}
         match=re.fullmatch(r'/events/(\d+)',p)
         if match:
-            e=self.db.execute("SELECT e.* FROM events e JOIN users u ON u.id=e.owner_id WHERE e.id=? AND e.status='published' AND u.status='active' AND u.review='approved'",(int(match[1]),)).fetchone()
+            e=self.db.execute("SELECT e.* FROM events e JOIN users u ON u.id=e.owner_id WHERE e.id=? AND e.status='published' AND e.publish_at<=? AND e.details_at<=? AND u.status='active' AND u.review='approved'",(int(match[1]),time.time(),time.time())).fetchone()
             if not e: raise Problem(404,'This event is not publicly available.')
             return 'event.html',{'event':e,'shifts':self.shift_rows(e['id']),'now':time.time()}
         if p=='/events/new': self.need('contractor');return 'editor.html',{}
@@ -167,12 +171,13 @@ class Handler(BaseHTTPRequestHandler):
         if redirect is not None:
             return redirect
         if p=='/register':
-            name=f.get('name','').strip();email=f.get('email','').strip().lower();role=f.get('role','')
+            name=f.get('name','').strip();email=f.get('email','').strip().lower();role=f.get('role','');company_address=f.get('company_address','').strip();organisation_name=f.get('organisation_name','').strip();contact_phone=f.get('contact_phone','').strip()
             if not name or len(name)>80 or not valid_email(email) or role not in {'volunteer','contractor'}: raise Problem(400,'Enter a valid name, email and public account role. Staff cannot self-register.')
+            if role=='contractor' and (not organisation_name or not company_address or not contact_phone or any(len(v)>180 for v in [organisation_name,company_address,contact_phone])): raise Problem(400,'Contractors must provide an organisation name, company address and contact phone.')
             if not valid_password(f.get('password','')): raise Problem(400,'Use 12–128 characters including uppercase, lowercase, a number and a symbol.')
             try: uid=self.db.execute('INSERT INTO users(name,email,password_hash,role,major,created_at) VALUES(?,?,?,?,?,?)',(name,email,HASHER.hash(f['password']),role,int(role=='volunteer'),time.time())).lastrowid
             except sqlite3.IntegrityError: raise Problem(400,'Unable to create this account. Try another address or sign in.')
-            log(self.db,uid,'registered',role);return '/login'
+            log(self.db,uid,'registered',role,('Organisation: '+organisation_name+'; address provided; phone provided') if role=='contractor' else '');return '/login'
         if p=='/login':
             email=f.get('email','').strip().lower();row=self.db.execute('SELECT * FROM users WHERE email=?',(email,)).fetchone();password=f.get('password','')
             ok=verify(row['password_hash'] if row else DUMMY,password) if len(password)<=128 else False
@@ -185,17 +190,19 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/events':
             me=self.need('contractor');values=[f.get(k,'').strip() for k in ['title','category','format','location','safety']]
             if any(not v or len(v)>500 for v in values) or values[1] not in CATEGORIES: raise Problem(400,'Fill all event fields using a listed category (maximum 500 characters per field).')
-            eid=self.db.execute("INSERT INTO events(owner_id,title,category,format,location,safety,status) VALUES(?,?,?,?,?,?,'draft')",(me['id'],*values)).lastrowid
+            now=time.time(); publish_at=self.optional_time(f.get('publish_at',''),now); details_at=self.optional_time(f.get('details_at',''),publish_at); poster_url=f.get('poster_url','').strip();
+            if len(poster_url)>500 or (poster_url and not poster_url.startswith(('https://','http://'))): raise Problem(400,'Poster URL must be an http or https address of at most 500 characters.')
+            eid=self.db.execute("INSERT INTO events(owner_id,title,category,format,location,safety,status,created_at,publish_at,details_at,poster_url) VALUES(?,?,?,?,?,?,'draft',?,?,?,?)",(me['id'],*values,now,publish_at,details_at,poster_url)).lastrowid
             self.add_shift(eid,f);log(self.db,me['id'],'event_drafted',eid);return '/dashboard'
-        match=re.fullmatch(r'/events/(\d+)/(publish|shifts)',p)
+        match=re.fullmatch(r'/events/(\d+)/(submit|shifts)',p)
         if match:
             eid=int(match[1]);e=self.owned(eid)
-            if e['status']!='draft': raise Problem(409,'Only drafts can be modified or published.')
+            if e['status'] not in {'draft','rejected'}: raise Problem(409,'Only draft or rejected events can be modified and submitted.')
             if match[2]=='shifts': self.add_shift(eid,f);log(self.db,self.me['id'],'shift_added',eid)
             else:
-                if self.me['review']!='approved': raise Problem(403,'Contractor verification is required before publishing.')
+                if self.me['review']!='approved': raise Problem(403,'Contractor verification is required before submitting an event.')
                 if self.db.execute('SELECT count(*) FROM shifts WHERE event_id=? AND starts<=?',(eid,time.time())).fetchone()[0]: raise Problem(409,'All shifts must start in the future.')
-                self.db.execute("UPDATE events SET status='published' WHERE id=?",(eid,));log(self.db,self.me['id'],'event_published',eid)
+                self.db.execute("UPDATE events SET status='pending',submitted_at=?,review_reason='' WHERE id=?",(time.time(),eid));log(self.db,self.me['id'],'event_submitted',eid)
             return '/dashboard'
         match=re.fullmatch(r'/shifts/(\d+)/apply',p)
         if match:
@@ -229,12 +236,26 @@ class Handler(BaseHTTPRequestHandler):
                     if action=='accepted' and self.db.execute("SELECT count(*) FROM applications WHERE shift_id=? AND status='accepted'",(a['shift_id'],)).fetchone()[0]>=a['capacity']: raise Problem(409,'This shift is full. Keep the applicant waitlisted.')
                     self.db.execute('UPDATE applications SET status=? WHERE id=?',(action,aid))
             log(self.db,me['id'],action,aid);return '/dashboard'
+        match=re.fullmatch(r'/staff/events/(\d+)/(approve|reject)',p)
+        if match:
+            staff=self.need('staff');eid=int(match[1]);decision=match[2];reason=self.reason()
+            event=self.db.execute("SELECT * FROM events WHERE id=? AND status='pending'",(eid,)).fetchone()
+            if not event: raise Problem(409,'This event is no longer awaiting review.')
+            status='published' if decision=='approve' else 'rejected'
+            self.db.execute("UPDATE events SET status=?,reviewed_at=?,reviewer_id=?,review_reason=? WHERE id=?",(status,time.time(),staff['id'],reason,eid))
+            log(self.db,staff['id'],'event_'+decision,eid,reason)
+            if decision=='approve' and event['publish_at']<=time.time(): log(self.db,staff['id'],'event_publication_notified',eid,'Listing is now public')
+            return '/staff/events'
         match=re.fullmatch(r'/staff/users/(\d+)/ban',p)
         if match:
             me=self.need('staff');reason=self.reason();target=int(match[1]);row=self.db.execute("SELECT * FROM users WHERE id=? AND role!='staff'",(target,)).fetchone()
             if not row or row['status']=='banned': raise Problem(409,'This account cannot be banned.')
             self.db.execute("UPDATE users SET status='banned' WHERE id=?",(target,));self.db.execute('DELETE FROM sessions WHERE user_id=?',(target,));log(self.db,me['id'],'user_banned',target,reason);return '/dashboard'
         raise Problem(404,'Action not found.')
+    def optional_time(self,value,default):
+        if not value: return default
+        try: return dt.datetime.strptime(value,'%Y-%m-%dT%H:%M').replace(tzinfo=dt.timezone.utc).timestamp()
+        except ValueError: raise Problem(400,'Enter valid UTC publication times.')
     def reason(self):
         value=self.form.get('reason','').strip()
         if not value or len(value)>500: raise Problem(400,'A reason of 1–500 characters is required.')
@@ -251,6 +272,13 @@ class LocalServer(ThreadingHTTPServer):
     daemon_threads=True
     def get_request(self):
         sock,addr=super().get_request();sock.settimeout(15);return sock,addr
+
+from contractor_review import ContractorReviewMixin
+
+
+class Handler(ContractorReviewMixin, CoreHandler):
+    review_error = Problem
+
 
 def build_server(db_path,port=0,cert=None,key=None):
     if bool(cert)!=bool(key): raise ValueError('Both TLS certificate and key are required.')

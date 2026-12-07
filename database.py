@@ -30,6 +30,29 @@ def initialise(path, seed=False, test_password=None):
     db = connect(path)
     db.execute('PRAGMA journal_mode=WAL')
     db.executescript((BASE / 'schema.sql').read_text(encoding='utf8'))
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(events)")}
+    for name, declaration in [
+        ("created_at", "REAL NOT NULL DEFAULT 0"),
+        ("submitted_at", "REAL"),
+        ("reviewed_at", "REAL"),
+        ("reviewer_id", "INTEGER REFERENCES users(id)"),
+        ("review_reason", "TEXT NOT NULL DEFAULT ''"),
+        ("publish_at", "REAL NOT NULL DEFAULT 0"),
+        ("details_at", "REAL NOT NULL DEFAULT 0"),
+        ("poster_url", "TEXT NOT NULL DEFAULT ''"),
+    ]:
+        if name not in columns:
+            db.execute(f"ALTER TABLE events ADD COLUMN {name} {declaration}")
+    evidence_columns = {row["name"] for row in db.execute("PRAGMA table_info(contractor_evidence)")}
+    for name, declaration in [
+        ("organisation_type", "TEXT NOT NULL DEFAULT ''"),
+        ("registration_number", "TEXT NOT NULL DEFAULT ''"),
+        ("website", "TEXT NOT NULL DEFAULT ''"),
+        ("contact_phone", "TEXT NOT NULL DEFAULT ''"),
+        ("declaration", "INTEGER NOT NULL DEFAULT 0"),
+    ]:
+        if name not in evidence_columns:
+            db.execute(f"ALTER TABLE contractor_evidence ADD COLUMN {name} {declaration}")
     if not seed or db.execute('SELECT count(*) FROM users').fetchone()[0]:
         db.close()
         return []
@@ -48,8 +71,8 @@ def initialise(path, seed=False, test_password=None):
             ('City Charity Run',CATEGORIES[3],'Competition','Harbourside, Bristol',8),
             ('Community Skills Workshop',CATEGORIES[5],'Training Class','Central Library, Bristol',10),
             ('Festival Crew Completion',CATEGORIES[2],'Festival','Riverside Park, Bristol',-1)]:
-            e = db.execute('INSERT INTO events(owner_id,title,category,format,location,safety) VALUES(2,?,?,?,?,?)',
-                           (title,category,fmt,place,'Follow site instructions. Safeguarding and incident contacts must be checked.')).lastrowid
+            e = db.execute("INSERT INTO events(owner_id,title,category,format,location,safety,status,created_at,publish_at,details_at) VALUES(2,?,?,?,?,?,'published',?,?,?)",
+                           (title,category,fmt,place,'Follow site instructions. Safeguarding and incident contacts must be checked.',now,now,now)).lastrowid
             for j, role in enumerate(['Welcome crew','Setup crew']):
                 start = now + days*86400 + j*14400
                 sh = db.execute('INSERT INTO shifts(event_id,role,starts,ends,capacity) VALUES(?,?,?,?,?)',
@@ -57,8 +80,8 @@ def initialise(path, seed=False, test_password=None):
                 if days < 0 and j == 0:
                     db.execute("INSERT INTO applications(shift_id,volunteer_id,status) VALUES(?,1,'accepted')",(sh,))
         for n in range(9):
-            e = db.execute('INSERT INTO events(owner_id,title,category,format,location,safety) VALUES(2,?,?,?,?,?)',
-                           ('Verified Festival '+str(n+1),CATEGORIES[2],'Festival','Bristol','Completed fictional event.')).lastrowid
+            e = db.execute("INSERT INTO events(owner_id,title,category,format,location,safety,status,created_at,publish_at,details_at) VALUES(2,?,?,?,?,?,'published',?,?,?)",
+                           ('Verified Festival '+str(n+1),CATEGORIES[2],'Festival','Bristol','Completed fictional event.',now,now,now)).lastrowid
             start = now-(n+2)*20*86400
             sh = db.execute('INSERT INTO shifts(event_id,role,starts,ends,capacity) VALUES(?,?,?,?,2)',
                             (e,'Welcome crew',start,start+10800)).lastrowid
