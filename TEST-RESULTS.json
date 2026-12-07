@@ -1,0 +1,421 @@
+{
+  "python": "3.12.8",
+  "suites": [
+    {
+      "name": "tests.py",
+      "passed": 56,
+      "failed": 0,
+      "tests": [
+        {
+          "test": "public_home_renders_in_English",
+          "status": "passed"
+        },
+        {
+          "test": "ten_image_categories_present",
+          "status": "passed"
+        },
+        {
+          "test": "anonymous_dashboard_denied",
+          "status": "passed"
+        },
+        {
+          "test": "public_staff_registration_denied",
+          "status": "passed"
+        },
+        {
+          "test": "weak_password_denied",
+          "status": "passed"
+        },
+        {
+          "test": "volunteer_registration",
+          "status": "passed"
+        },
+        {
+          "test": "registration_major_and_Argon2id",
+          "status": "passed"
+        },
+        {
+          "test": "SQL_injection_login_cannot_authenticate",
+          "status": "passed"
+        },
+        {
+          "test": "wrong_password_logged",
+          "status": "passed"
+        },
+        {
+          "test": "actual_login_and_dashboard",
+          "status": "passed"
+        },
+        {
+          "test": "session_rotates_after_login",
+          "status": "passed"
+        },
+        {
+          "test": "old_anonymous_session_not_authenticated",
+          "status": "passed"
+        },
+        {
+          "test": "cookie_HttpOnly_SameSite_local_mode",
+          "status": "passed"
+        },
+        {
+          "test": "missing_CSRF_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "unicode_invalid_CSRF_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "cross_origin_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "volunteer_staff_action_denied",
+          "status": "passed"
+        },
+        {
+          "test": "volunteer_application",
+          "status": "passed"
+        },
+        {
+          "test": "duplicate_application_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "search_injection_does_not_damage_DB",
+          "status": "passed"
+        },
+        {
+          "test": "contractor_login",
+          "status": "passed"
+        },
+        {
+          "test": "applicant_acceptance",
+          "status": "passed"
+        },
+        {
+          "test": "future_attendance_denied",
+          "status": "passed"
+        },
+        {
+          "test": "Sam_login",
+          "status": "passed"
+        },
+        {
+          "test": "cross_user_withdrawal_denied",
+          "status": "passed"
+        },
+        {
+          "test": "cross_contractor_application_action_denied",
+          "status": "passed"
+        },
+        {
+          "test": "cross_contractor_event_publish_denied",
+          "status": "passed"
+        },
+        {
+          "test": "pending_contractor_can_draft",
+          "status": "passed"
+        },
+        {
+          "test": "pending_contractor_cannot_publish",
+          "status": "passed"
+        },
+        {
+          "test": "draft_additional_shift",
+          "status": "passed"
+        },
+        {
+          "test": "approved_contractor_can_draft",
+          "status": "passed"
+        },
+        {
+          "test": "approved_contractor_can_publish",
+          "status": "passed"
+        },
+        {
+          "test": "published_event_detail_renders",
+          "status": "passed"
+        },
+        {
+          "test": "editor_template_renders",
+          "status": "passed"
+        },
+        {
+          "test": "guide_and_CSS_render",
+          "status": "passed"
+        },
+        {
+          "test": "nine_verified_events_initially",
+          "status": "passed"
+        },
+        {
+          "test": "attendance_confirmation_awards_Senior",
+          "status": "passed"
+        },
+        {
+          "test": "duplicate_attendance_denied",
+          "status": "passed"
+        },
+        {
+          "test": "reversal_requires_reason",
+          "status": "passed"
+        },
+        {
+          "test": "reversal_recomputes_Senior",
+          "status": "passed"
+        },
+        {
+          "test": "concurrent_last_slot_acceptance",
+          "status": "passed"
+        },
+        {
+          "test": "stored_XSS_escaped",
+          "status": "passed"
+        },
+        {
+          "test": "CSP_disallows_scripts",
+          "status": "passed"
+        },
+        {
+          "test": "private_DB_not_served",
+          "status": "passed"
+        },
+        {
+          "test": "private_credentials_not_served",
+          "status": "passed"
+        },
+        {
+          "test": "source_code_not_served",
+          "status": "passed"
+        },
+        {
+          "test": "static_path_traversal_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "forged_Host_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "staff_login",
+          "status": "passed"
+        },
+        {
+          "test": "ban_requires_reason",
+          "status": "passed"
+        },
+        {
+          "test": "ban_revokes_live_sessions",
+          "status": "passed"
+        },
+        {
+          "test": "audit_update_delete_triggers",
+          "status": "passed"
+        },
+        {
+          "test": "audit_excludes_passwords_and_raw_session",
+          "status": "passed"
+        },
+        {
+          "test": "idle_session_expiry",
+          "status": "passed"
+        },
+        {
+          "test": "logout_invalidates_session",
+          "status": "passed"
+        },
+        {
+          "test": "login_rate_limit_enforced",
+          "status": "passed"
+        }
+      ],
+      "scope": "Real local HTTP requests and SQLite. Browser, production TLS, private uploads and penetration testing not included."
+    },
+    {
+      "name": "tests_evidence.py",
+      "passed": 42,
+      "failed": 0,
+      "tests": [
+        {
+          "test": "contractor_evidence_page",
+          "status": "passed"
+        },
+        {
+          "test": "staff_evidence_queue",
+          "status": "passed"
+        },
+        {
+          "test": "anonymous_evidence_page_denied",
+          "status": "passed"
+        },
+        {
+          "test": "volunteer_evidence_page_denied",
+          "status": "passed"
+        },
+        {
+          "test": "multipart_CSRF_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "multipart_cross_origin_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "empty_attachment_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "executable_extension_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "MIME_mismatch_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "fake_PNG_content_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "filename_path_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "empty_description_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "oversize_file_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "invalid_requests_leave_no_rows",
+          "status": "passed"
+        },
+        {
+          "test": "valid_PNG_submission",
+          "status": "passed"
+        },
+        {
+          "test": "random_storage_name",
+          "status": "passed"
+        },
+        {
+          "test": "actual_private_file_saved",
+          "status": "passed"
+        },
+        {
+          "test": "checksum_recorded",
+          "status": "passed"
+        },
+        {
+          "test": "active_staff_assignment",
+          "status": "passed"
+        },
+        {
+          "test": "duplicate_pending_submission_denied",
+          "status": "passed"
+        },
+        {
+          "test": "duplicate_submission_leaves_one_file",
+          "status": "passed"
+        },
+        {
+          "test": "anonymous_download_denied",
+          "status": "passed"
+        },
+        {
+          "test": "volunteer_download_denied",
+          "status": "passed"
+        },
+        {
+          "test": "other_contractor_download_denied",
+          "status": "passed"
+        },
+        {
+          "test": "unassigned_staff_download_denied",
+          "status": "passed"
+        },
+        {
+          "test": "owner_download_attachment",
+          "status": "passed"
+        },
+        {
+          "test": "assigned_staff_download_attachment",
+          "status": "passed"
+        },
+        {
+          "test": "direct_private_storage_URL_denied",
+          "status": "passed"
+        },
+        {
+          "test": "unassigned_staff_decision_denied",
+          "status": "passed"
+        },
+        {
+          "test": "decision_reason_required",
+          "status": "passed"
+        },
+        {
+          "test": "rejection_recorded",
+          "status": "passed"
+        },
+        {
+          "test": "contractor_rejected_status",
+          "status": "passed"
+        },
+        {
+          "test": "PDF_resubmission_after_rejection",
+          "status": "passed"
+        },
+        {
+          "test": "assigned_staff_approval",
+          "status": "passed"
+        },
+        {
+          "test": "approval_unlocks_contractor_status",
+          "status": "passed"
+        },
+        {
+          "test": "decision_cannot_repeat",
+          "status": "passed"
+        },
+        {
+          "test": "approved_account_cannot_resubmit",
+          "status": "passed"
+        },
+        {
+          "test": "evidence_access_is_audited",
+          "status": "passed"
+        },
+        {
+          "test": "private_filename_not_in_audit",
+          "status": "passed"
+        },
+        {
+          "test": "fake_PDF_rejected",
+          "status": "passed"
+        },
+        {
+          "test": "JPEG_submission_supported",
+          "status": "passed"
+        },
+        {
+          "test": "corrupted_private_file_denied",
+          "status": "passed"
+        }
+      ]
+    }
+  ],
+  "total_passed": 98,
+  "total_failed": 0,
+  "not_tested": [
+    "Browser E2E",
+    "Windows Python 3.14",
+    "Android ARM Python",
+    "Production TLS",
+    "Malware scanning"
+  ]
+}
