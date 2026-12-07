@@ -8,7 +8,7 @@ from server import build_server
 def main():
     base = Path(__file__).resolve().parent
     db = base / "instance" / "eventcrew.sqlite3"
-    first = initialise(db, seed=True)
+    initialise(db, seed=True)
     cert, key = os.environ.get("EC_TLS_CERT"), os.environ.get("EC_TLS_KEY")
     try:
         server = build_server(db, port=8000, cert=cert, key=key)
